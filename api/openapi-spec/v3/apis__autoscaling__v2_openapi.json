@@ -54,11 +54,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "name",
-          "current",
-          "container"
-        ],
         "type": "object"
       },
       "io.k8s.api.autoscaling.v2.CrossVersionObjectReference": {
@@ -136,8 +131,7 @@
           }
         },
         "required": [
-          "metric",
-          "current"
+          "metric"
         ],
         "type": "object"
       },
@@ -308,10 +302,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "type",
-          "status"
-        ],
         "type": "object"
       },
       "io.k8s.api.autoscaling.v2.HorizontalPodAutoscalerList": {
@@ -469,9 +459,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "desiredReplicas"
-        ],
         "type": "object"
       },
       "io.k8s.api.autoscaling.v2.MetricIdentifier": {
@@ -599,9 +586,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "type"
-        ],
         "type": "object"
       },
       "io.k8s.api.autoscaling.v2.MetricTarget": {
@@ -737,7 +721,6 @@
         },
         "required": [
           "metric",
-          "current",
           "describedObject"
         ],
         "type": "object"
@@ -793,8 +776,7 @@
           }
         },
         "required": [
-          "metric",
-          "current"
+          "metric"
         ],
         "type": "object"
       },
@@ -840,10 +822,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "name",
-          "current"
-        ],
         "type": "object"
       },
       "io.k8s.apimachinery.pkg.api.resource.Quantity": {
