@@ -829,10 +829,13 @@ func TestAdmissionCheck(t *testing.T) {
 
 func TestAddPod(t *testing.T) {
 	tests := []struct {
-		name          string
-		pod           *v1.Pod
-		expectInQueue bool
-		expectInCache bool
+		name                             string
+		pod                              *v1.Pod
+		genericWorkloadEnabled           bool
+		expectInQueue                    bool
+		expectInCache                    bool
+		expectInPodGroupStateUnscheduled bool
+		expectInPodGroupStateAssigned    bool
 	}{
 		{
 			name:          "add unscheduled pod",
@@ -848,6 +851,25 @@ func TestAddPod(t *testing.T) {
 			pod:           st.MakePod().Name("pod1").Namespace("ns1").UID("pod1").Node("node1").Obj(),
 			expectInCache: true,
 		},
+		{
+			name:          "add a pod group member with GenericWorkload disabled",
+			pod:           st.MakePod().Name("pod1").Namespace("ns1").UID("pod1").SchedulerName("supported-scheduler").PodGroupName("pg1").Obj(),
+			expectInQueue: true,
+		},
+		{
+			name:                             "add an unscheduled pod group member",
+			pod:                              st.MakePod().Name("pod1").Namespace("ns1").UID("pod1").SchedulerName("supported-scheduler").PodGroupName("pg1").Obj(),
+			genericWorkloadEnabled:           true,
+			expectInQueue:                    true,
+			expectInPodGroupStateUnscheduled: true,
+		},
+		{
+			name:                          "add a scheduled pod group member",
+			pod:                           st.MakePod().Name("pod1").Namespace("ns1").UID("pod1").Node("node1").SchedulerName("supported-scheduler").PodGroupName("pg1").Obj(),
+			genericWorkloadEnabled:        true,
+			expectInCache:                 true,
+			expectInPodGroupStateAssigned: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -856,7 +878,7 @@ func TestAddPod(t *testing.T) {
 			defer cancel()
 
 			sched := &Scheduler{
-				Cache:           internalcache.New(ctx, nil, false),
+				Cache:           internalcache.New(ctx, nil, tt.genericWorkloadEnabled),
 				SchedulingQueue: internalqueue.NewTestQueue(ctx, nil),
 				logger:          logger,
 				Profiles: profile.Map{
@@ -877,6 +899,23 @@ func TestAddPod(t *testing.T) {
 				t.Errorf("Expected pod to be in cache: %v", err)
 			} else if !tt.expectInCache && err == nil {
 				t.Errorf("Expected pod not to be in cache")
+			}
+
+			if tt.pod.Spec.SchedulingGroup == nil {
+				return
+			}
+			pgs, err := sched.Cache.PodGroupStates().Get(tt.pod.Namespace, *tt.pod.Spec.SchedulingGroup.PodGroupName)
+			if err != nil {
+				if tt.expectInPodGroupStateUnscheduled || tt.expectInPodGroupStateAssigned {
+					t.Errorf("Expected pod group state to exist, got error: %v", err)
+				}
+				return
+			}
+			if tt.expectInPodGroupStateUnscheduled && pgs.UnscheduledPods()[tt.pod.Name] == nil {
+				t.Errorf("Expected the pod %v to be found in UnscheduledPods of PodGroupState", tt.pod.Name)
+			}
+			if tt.expectInPodGroupStateAssigned && !pgs.AssignedPods().Has(tt.pod.UID) {
+				t.Errorf("Expected the pod %v to be found in AssignedPods of PodGroupState", tt.pod.Name)
 			}
 		})
 	}
@@ -899,13 +938,19 @@ func TestUpdatePod(t *testing.T) {
 
 	scheduledPodOtherNode := st.MakePod().Name("pod1").Namespace("ns1").UID("pod1").Node("node2").SchedulerName("supported-scheduler").Obj()
 
+	podGroupMember := st.MakePod().Name("pod1").Namespace("ns1").UID("pgpod1").SchedulerName("supported-scheduler").PodGroupName("pg1").Obj()
+	updatedPodGroupMember := st.MakePod().Name("pod1").Namespace("ns1").UID("pgpod1").Labels(map[string]string{"foo": "bar"}).ResourceVersion("2").SchedulerName("supported-scheduler").PodGroupName("pg1").Obj()
+
 	tests := []struct {
-		name          string
-		oldPod        *v1.Pod
-		assumedPod    *v1.Pod
-		newPod        *v1.Pod
-		expectInQueue *v1.Pod
-		expectInCache *v1.Pod
+		name                             string
+		oldPod                           *v1.Pod
+		assumedPod                       *v1.Pod
+		newPod                           *v1.Pod
+		genericWorkloadEnabled           bool
+		expectInQueue                    *v1.Pod
+		expectInCache                    *v1.Pod
+		expectInPodGroupStateUnscheduled bool
+		expectInPodGroupStateAssigned    bool
 	}{
 		{
 			name:          "update unscheduled pod",
@@ -969,6 +1014,20 @@ func TestUpdatePod(t *testing.T) {
 			assumedPod: scheduledPod,
 			newPod:     podWithDeletionTimestamp,
 		},
+		{
+			name:          "update pod group member with GenericWorkload disabled",
+			oldPod:        podGroupMember,
+			newPod:        updatedPodGroupMember,
+			expectInQueue: updatedPodGroupMember,
+		},
+		{
+			name:                             "update unscheduled pod group member",
+			oldPod:                           podGroupMember,
+			newPod:                           updatedPodGroupMember,
+			genericWorkloadEnabled:           true,
+			expectInQueue:                    updatedPodGroupMember,
+			expectInPodGroupStateUnscheduled: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -991,7 +1050,7 @@ func TestUpdatePod(t *testing.T) {
 				t.Fatalf("Failed to create framework: %v", err)
 			}
 			sched := &Scheduler{
-				Cache:           internalcache.New(ctx, nil, false),
+				Cache:           internalcache.New(ctx, nil, tt.genericWorkloadEnabled),
 				SchedulingQueue: internalqueue.NewTestQueue(ctx, nil),
 				logger:          logger,
 				Profiles: profile.Map{
@@ -1030,6 +1089,28 @@ func TestUpdatePod(t *testing.T) {
 			} else if err == nil {
 				t.Errorf("Expected pod not to be in cache")
 			}
+
+			if tt.newPod.Spec.SchedulingGroup == nil {
+				return
+			}
+			pgs, err := sched.Cache.PodGroupStates().Get(tt.oldPod.Namespace, *tt.oldPod.Spec.SchedulingGroup.PodGroupName)
+			if err != nil {
+				if tt.expectInPodGroupStateUnscheduled || tt.expectInPodGroupStateAssigned {
+					t.Errorf("Expected pod group state to exist, got error: %v", err)
+				}
+				return
+			}
+			if tt.expectInPodGroupStateUnscheduled {
+				_, exists := pgs.UnscheduledPods()[tt.newPod.Name]
+				if !exists {
+					t.Errorf("Expected pod to be in pod group states UnscheduledPods after update")
+				}
+			}
+			if tt.expectInPodGroupStateAssigned {
+				if !pgs.AssignedPods().Has(tt.newPod.UID) {
+					t.Errorf("Expected pod to be in pod group states AssignedPods after update")
+				}
+			}
 		})
 	}
 }
@@ -1039,13 +1120,16 @@ func TestDeletePod(t *testing.T) {
 	otherPod := st.MakePod().Name("pod1").Namespace("ns1").UID("pod1").SchedulerName("other-scheduler").Obj()
 	scheduledPod := st.MakePod().Name("pod1").Namespace("ns1").UID("pod1").Node("node1").SchedulerName("supported-scheduler").Obj()
 	otherScheduledPod := st.MakePod().Name("pod1").Namespace("ns1").UID("pod1").Node("node1").SchedulerName("other-scheduler").Obj()
+	podGroupMember := st.MakePod().Name("pod1").Namespace("ns1").UID("pgpod1").SchedulerName("supported-scheduler").PodGroupName("pg1").Obj()
+	scheduledPodGroupMember := st.MakePod().Name("pod1").Namespace("ns1").UID("pgpod1").Node("node1").SchedulerName("supported-scheduler").PodGroupName("pg1").Obj()
 
 	tests := []struct {
-		name            string
-		initialPod      *v1.Pod
-		assumed         bool
-		waitingOnPermit bool
-		podToDelete     any
+		name                   string
+		initialPod             *v1.Pod
+		assumed                bool
+		waitingOnPermit        bool
+		podToDelete            any
+		genericWorkloadEnabled bool
 	}{
 		{
 			name:        "delete unscheduled pod",
@@ -1088,6 +1172,23 @@ func TestDeletePod(t *testing.T) {
 			initialPod:  scheduledPod,
 			podToDelete: cache.DeletedFinalStateUnknown{Obj: pod},
 		},
+		{
+			name:        "delete a pod group member, GenericWorkload disabled",
+			initialPod:  podGroupMember,
+			podToDelete: podGroupMember,
+		},
+		{
+			name:                   "delete an unscheduled pod group member",
+			initialPod:             podGroupMember,
+			podToDelete:            podGroupMember,
+			genericWorkloadEnabled: true,
+		},
+		{
+			name:                   "delete a scheduled pod group member",
+			initialPod:             scheduledPodGroupMember,
+			podToDelete:            scheduledPodGroupMember,
+			genericWorkloadEnabled: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -1110,7 +1211,7 @@ func TestDeletePod(t *testing.T) {
 				t.Fatalf("Failed to create framework: %v", err)
 			}
 			sched := &Scheduler{
-				Cache:           internalcache.New(ctx, nil, false),
+				Cache:           internalcache.New(ctx, nil, tt.genericWorkloadEnabled),
 				SchedulingQueue: internalqueue.NewTestQueue(ctx, nil),
 				logger:          logger,
 				Profiles: profile.Map{
@@ -1136,6 +1237,12 @@ func TestDeletePod(t *testing.T) {
 			_, ok := sched.SchedulingQueue.GetPod(tt.initialPod.Name, tt.initialPod.Namespace)
 			if ok {
 				t.Errorf("Unexpected pod in scheduling queue after removal")
+			}
+			if tt.genericWorkloadEnabled && tt.initialPod.Spec.SchedulingGroup != nil {
+				_, err := sched.Cache.PodGroupStates().Get(tt.initialPod.Namespace, *tt.initialPod.Spec.SchedulingGroup.PodGroupName)
+				if err == nil {
+					t.Errorf("Unexpected pod group state after pod removal")
+				}
 			}
 		})
 	}
