@@ -552,6 +552,12 @@ var Funcs = func(codecs runtimeserializer.CodecFactory) []interface{} {
 			if j.Service == nil {
 				j.Service = &empty
 			}
+			if c.Bool() {
+				mode := core.GRPCProbeModeTLS
+				j.Mode = &mode
+			}else {
+				j.Mode = nil
+			}
 		},
 		func(j *core.LoadBalancerStatus, c randfill.Continue) {
 			ipMode := core.LoadBalancerIPModeVIP
