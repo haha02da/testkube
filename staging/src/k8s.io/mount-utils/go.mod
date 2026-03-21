@@ -26,3 +26,5 @@ require (
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+replace github.com/microsoft/wmi => github.com/laozc/wmi v0.0.0-20260321071625-aa41f6395c7b

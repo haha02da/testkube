@@ -388,8 +388,8 @@ github.com/lithammer/dedent
 github.com/mailru/easyjson/buffer
 github.com/mailru/easyjson/jlexer
 github.com/mailru/easyjson/jwriter
-# github.com/microsoft/wmi v0.34.0
-## explicit; go 1.24.3
+# github.com/microsoft/wmi v0.34.0 => github.com/laozc/wmi v0.0.0-20260321071625-aa41f6395c7b
+## explicit; go 1.26
 github.com/microsoft/wmi/go/wmi
 github.com/microsoft/wmi/pkg/base/credential
 github.com/microsoft/wmi/pkg/base/host
@@ -1326,3 +1326,4 @@ sigs.k8s.io/structured-merge-diff/v6/value
 ## explicit; go 1.22
 sigs.k8s.io/yaml
 sigs.k8s.io/yaml/kyaml
+# github.com/microsoft/wmi => github.com/laozc/wmi v0.0.0-20260321071625-aa41f6395c7b

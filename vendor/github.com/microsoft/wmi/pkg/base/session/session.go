@@ -7,7 +7,7 @@
 package session
 
 import (
-	"github.com/pkg/errors"
+	"fmt"
 	"os"
 	"strings"
 
@@ -57,11 +57,11 @@ func GetHostSessionWithCredentials(namespaceName string, whost *host.WmiHost, cr
 func GetSession(namespaceName string, serverName string, domain string, userName string, password string) (*wmi.WmiSession, error) {
 	sessionsMapId := strings.Join([]string{namespaceName, serverName, domain}, "_")
 	if sessionsMap[sessionsMapId] == nil {
-		var err error
-		sessionsMap[sessionsMapId], err = createSession(namespaceName, serverName, domain, userName, password)
+		s, err := createSession(namespaceName, serverName, domain, userName, password)
 		if err != nil {
 			return nil, err
 		}
+		sessionsMap[sessionsMapId] = s
 	}
 
 	return sessionsMap[sessionsMapId], nil
@@ -82,13 +82,13 @@ func createSession(sessionName string, serverName string, domain string, usernam
 
 	session, err := sessionManager.GetSession(sessionName, serverName, domain, username, password)
 	if err != nil {
-		return nil, errors.Wrapf(err, "Failed getting the WMI session for "+sessionName)
+		return nil, fmt.Errorf("Failed getting the WMI session for %s: %w", sessionName, err)
 	}
 
 	connected, err := session.Connect()
 
 	if !connected || err != nil {
-		return nil, errors.Wrapf(err, "Failed connecting to the WMI session for "+sessionName)
+		return nil, fmt.Errorf("Failed connecting to the WMI session for %s: %w", sessionName, err)
 	}
 
 	return session, nil
