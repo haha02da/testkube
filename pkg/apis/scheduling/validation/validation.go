@@ -33,6 +33,10 @@ import (
 // name for a Workload is valid.
 var validateWorkloadName = apimachineryvalidation.NameIsDNSSubdomain
 
+// validatePodGroupSetName can be used to check whether the given
+// name for a PodGroupSet is valid.
+var validatePodGroupSetName = apimachineryvalidation.NameIsDNSSubdomain
+
 // ValidatePriorityClass tests whether required fields in the PriorityClass are
 // set correctly.
 func ValidatePriorityClass(pc *scheduling.PriorityClass) field.ErrorList {
@@ -78,6 +82,16 @@ func ValidatePodGroupUpdate(podGroup, oldPodGroup *scheduling.PodGroup) field.Er
 	return apivalidation.ValidateObjectMetaUpdate(&podGroup.ObjectMeta, &oldPodGroup.ObjectMeta, field.NewPath("metadata"))
 }
 
+// ValidatePodGroupSet tests if all fields in a PodGroupSet are set correctly.
+func ValidatePodGroupSet(podGroupSet *scheduling.PodGroupSet) field.ErrorList {
+	return apivalidation.ValidateObjectMeta(&podGroupSet.ObjectMeta, true, validatePodGroupSetName, field.NewPath("metadata"))
+}
+
+// ValidatePodGroupSetUpdate tests if an update to PodGroupSet is valid.
+func ValidatePodGroupSetUpdate(podGroupSet, oldPodGroupSet *scheduling.PodGroupSet) field.ErrorList {
+	return apivalidation.ValidateObjectMetaUpdate(&podGroupSet.ObjectMeta, &oldPodGroupSet.ObjectMeta, field.NewPath("metadata"))
+}
+
 // ValidateWorkload tests if all fields in a Workload are set correctly.
 func ValidateWorkload(workload *scheduling.Workload) field.ErrorList {
 	return apivalidation.ValidateObjectMeta(&workload.ObjectMeta, true, validateWorkloadName, field.NewPath("metadata"))
@@ -116,4 +130,12 @@ func havePodGroupClaim(podGroupClaims []scheduling.PodGroupResourceClaim, name s
 	return slices.ContainsFunc(podGroupClaims, func(podGroupClaim scheduling.PodGroupResourceClaim) bool {
 		return podGroupClaim.Name == name
 	})
+}
+
+// ValidatePodGroupSetStatusUpdate tests if an update to the status of a PodGroupSet is valid.
+func ValidatePodGroupSetStatusUpdate(podGroupSet, oldPodGroupSet *scheduling.PodGroupSet) field.ErrorList {
+	allErrs := apivalidation.ValidateObjectMetaUpdate(&podGroupSet.ObjectMeta, &oldPodGroupSet.ObjectMeta, field.NewPath("metadata"))
+	fldPath := field.NewPath("status")
+	allErrs = append(allErrs, metav1validation.ValidateConditions(podGroupSet.Status.Conditions, fldPath.Child("conditions"))...)
+	return allErrs
 }

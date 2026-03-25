@@ -48,6 +48,14 @@ func RegisterValidations(scheme *runtime.Scheme) error {
 		}
 		return field.ErrorList{field.InternalError(nil, fmt.Errorf("no validation found for %T, subresource: %v", obj, op.Request.SubresourcePath()))}
 	})
+	// type PodGroupSet
+	scheme.AddValidationFunc((*schedulingv1alpha2.PodGroupSet)(nil), func(ctx context.Context, op operation.Operation, obj, oldObj interface{}) field.ErrorList {
+		switch op.Request.SubresourcePath() {
+		case "/", "/status":
+			return Validate_PodGroupSet(ctx, op, nil /* fldPath */, obj.(*schedulingv1alpha2.PodGroupSet), safe.Cast[*schedulingv1alpha2.PodGroupSet](oldObj))
+		}
+		return field.ErrorList{field.InternalError(nil, fmt.Errorf("no validation found for %T, subresource: %v", obj, op.Request.SubresourcePath()))}
+	})
 	// type Workload
 	scheme.AddValidationFunc((*schedulingv1alpha2.Workload)(nil), func(ctx context.Context, op operation.Operation, obj, oldObj interface{}) field.ErrorList {
 		switch op.Request.SubresourcePath() {
@@ -91,6 +99,32 @@ func Validate_GangSchedulingPolicy(ctx context.Context, op operation.Operation, 
 			errs = append(errs, validate.Minimum(ctx, op, fldPath, obj, oldObj, 1)...)
 			return
 		}(fldPath.Child("minCount"), &obj.MinCount, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.GangSchedulingPolicy) *int32 { return &oldObj.MinCount }), oldObj != nil)...)
+
+	return errs
+}
+
+// Validate_ParentReference validates an instance of ParentReference according
+// to declarative validation rules in the API schema.
+func Validate_ParentReference(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.ParentReference) (errs field.ErrorList) {
+	// field schedulingv1alpha2.ParentReference.Name
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *string, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			errs = append(errs, validate.LongName(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("name"), &obj.Name, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.ParentReference) *string { return &oldObj.Name }), oldObj != nil)...)
 
 	return errs
 }
@@ -329,6 +363,246 @@ func Validate_PodGroupSchedulingPolicy(ctx context.Context, op operation.Operati
 	return errs
 }
 
+// Validate_PodGroupSet validates an instance of PodGroupSet according
+// to declarative validation rules in the API schema.
+func Validate_PodGroupSet(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSet) (errs field.ErrorList) {
+	// field schedulingv1alpha2.PodGroupSet.TypeMeta has no validation
+	// field schedulingv1alpha2.PodGroupSet.ObjectMeta has no validation
+
+	// field schedulingv1alpha2.PodGroupSet.Spec
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSetSpec, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && equality.Semantic.DeepEqual(obj, oldObj) {
+				return nil
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_PodGroupSetSpec(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("spec"), &obj.Spec, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSet) *schedulingv1alpha2.PodGroupSetSpec { return &oldObj.Spec }), oldObj != nil)...)
+
+	// field schedulingv1alpha2.PodGroupSet.Status has no validation
+	return errs
+}
+
+var unionMembershipFor_k8s_io_api_scheduling_v1alpha2_PodGroupSetSchedulingPolicy_ = validate.NewUnionMembership(validate.NewUnionMember("basic"), validate.NewUnionMember("setGang"))
+
+// Validate_PodGroupSetSchedulingPolicy validates an instance of PodGroupSetSchedulingPolicy according
+// to declarative validation rules in the API schema.
+func Validate_PodGroupSetSchedulingPolicy(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSetSchedulingPolicy) (errs field.ErrorList) {
+	errs = append(errs, validate.Union(ctx, op, fldPath, obj, oldObj, unionMembershipFor_k8s_io_api_scheduling_v1alpha2_PodGroupSetSchedulingPolicy_, func(obj *schedulingv1alpha2.PodGroupSetSchedulingPolicy) bool {
+		if obj == nil {
+			return false
+		}
+		return obj.Basic != nil
+	}, func(obj *schedulingv1alpha2.PodGroupSetSchedulingPolicy) bool {
+		if obj == nil {
+			return false
+		}
+		return obj.SetGang != nil
+	})...)
+
+	// field schedulingv1alpha2.PodGroupSetSchedulingPolicy.Basic
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.BasicSchedulingPolicy, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.OptionalPointer(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			return
+		}(fldPath.Child("basic"), obj.Basic, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSetSchedulingPolicy) *schedulingv1alpha2.BasicSchedulingPolicy {
+			return oldObj.Basic
+		}), oldObj != nil)...)
+
+	// field schedulingv1alpha2.PodGroupSetSchedulingPolicy.SetGang
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.SetGangSchedulingPolicy, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.OptionalPointer(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			return
+		}(fldPath.Child("setGang"), obj.SetGang, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSetSchedulingPolicy) *schedulingv1alpha2.SetGangSchedulingPolicy {
+			return oldObj.SetGang
+		}), oldObj != nil)...)
+
+	return errs
+}
+
+// Validate_PodGroupSetSpec validates an instance of PodGroupSetSpec according
+// to declarative validation rules in the API schema.
+func Validate_PodGroupSetSpec(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSetSpec) (errs field.ErrorList) {
+	// field schedulingv1alpha2.PodGroupSetSpec.ParentRef
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.ParentReference, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.Immutable(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if e := validate.OptionalPointer(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_ParentReference(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("parentRef"), obj.ParentRef, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSetSpec) *schedulingv1alpha2.ParentReference {
+			return oldObj.ParentRef
+		}), oldObj != nil)...)
+
+	// field schedulingv1alpha2.PodGroupSetSpec.PodGroupSetTemplateRef
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSetTemplateReference, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && equality.Semantic.DeepEqual(obj, oldObj) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.Immutable(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if e := validate.OptionalPointer(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_PodGroupSetTemplateReference(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("podGroupSetTemplateRef"), obj.PodGroupSetTemplateRef, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSetSpec) *schedulingv1alpha2.PodGroupSetTemplateReference {
+			return oldObj.PodGroupSetTemplateRef
+		}), oldObj != nil)...)
+
+	// field schedulingv1alpha2.PodGroupSetSpec.SchedulingPolicy
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSetSchedulingPolicy, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && equality.Semantic.DeepEqual(obj, oldObj) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.Immutable(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_PodGroupSetSchedulingPolicy(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("schedulingPolicy"), &obj.SchedulingPolicy, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSetSpec) *schedulingv1alpha2.PodGroupSetSchedulingPolicy {
+			return &oldObj.SchedulingPolicy
+		}), oldObj != nil)...)
+
+	return errs
+}
+
+// Validate_PodGroupSetTemplate validates an instance of PodGroupSetTemplate according
+// to declarative validation rules in the API schema.
+func Validate_PodGroupSetTemplate(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSetTemplate) (errs field.ErrorList) {
+	// field schedulingv1alpha2.PodGroupSetTemplate.Name
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *string, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			errs = append(errs, validate.ShortName(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("name"), &obj.Name, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSetTemplate) *string { return &oldObj.Name }), oldObj != nil)...)
+
+	// field schedulingv1alpha2.PodGroupSetTemplate.SchedulingPolicy
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSetSchedulingPolicy, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && equality.Semantic.DeepEqual(obj, oldObj) {
+				return nil
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_PodGroupSetSchedulingPolicy(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("schedulingPolicy"), &obj.SchedulingPolicy, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSetTemplate) *schedulingv1alpha2.PodGroupSetSchedulingPolicy {
+			return &oldObj.SchedulingPolicy
+		}), oldObj != nil)...)
+
+	return errs
+}
+
+var unionMembershipFor_k8s_io_api_scheduling_v1alpha2_PodGroupSetTemplateReference_ = validate.NewUnionMembership(validate.NewUnionMember("workload"))
+
+// Validate_PodGroupSetTemplateReference validates an instance of PodGroupSetTemplateReference according
+// to declarative validation rules in the API schema.
+func Validate_PodGroupSetTemplateReference(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSetTemplateReference) (errs field.ErrorList) {
+	errs = append(errs, validate.Union(ctx, op, fldPath, obj, oldObj, unionMembershipFor_k8s_io_api_scheduling_v1alpha2_PodGroupSetTemplateReference_, func(obj *schedulingv1alpha2.PodGroupSetTemplateReference) bool {
+		if obj == nil {
+			return false
+		}
+		return obj.Workload != nil
+	})...)
+
+	// field schedulingv1alpha2.PodGroupSetTemplateReference.Workload
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.OptionalPointer(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_WorkloadPodGroupSetTemplateReference(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("workload"), obj.Workload, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSetTemplateReference) *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference {
+			return oldObj.Workload
+		}), oldObj != nil)...)
+
+	return errs
+}
+
 // Validate_PodGroupSpec validates an instance of PodGroupSpec according
 // to declarative validation rules in the API schema.
 func Validate_PodGroupSpec(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.PodGroupSpec) (errs field.ErrorList) {
@@ -549,6 +823,39 @@ func Validate_PodGroupSpec(ctx context.Context, op operation.Operation, fldPath 
 			})...)
 			return
 		}(fldPath.Child("priority"), obj.Priority, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSpec) *int32 { return oldObj.Priority }), oldObj != nil)...)
+
+	// field schedulingv1alpha2.PodGroupSpec.ParentRef
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *schedulingv1alpha2.ParentReference, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.IfOption(ctx, op, fldPath, obj, oldObj, "PodGroupSet", false, validate.ForbiddenPointer); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if e := validate.IfOption(ctx, op, fldPath, obj, oldObj, "PodGroupSet", false, validate.OptionalPointer); len(e) != 0 {
+				earlyReturn = true
+			}
+			if e := validate.IfOption(ctx, op, fldPath, obj, oldObj, "PodGroupSet", true, validate.OptionalPointer); len(e) != 0 {
+				earlyReturn = true
+			}
+			if e := validate.IfOption(ctx, op, fldPath, obj, oldObj, "PodGroupSet", true, validate.Immutable); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// call the type's validation function
+			errs = append(errs, Validate_ParentReference(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("parentRef"), obj.ParentRef, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.PodGroupSpec) *schedulingv1alpha2.ParentReference {
+			return oldObj.ParentRef
+		}), oldObj != nil)...)
 
 	return errs
 }
@@ -933,6 +1240,56 @@ func Validate_Workload(ctx context.Context, op operation.Operation, fldPath *fie
 	return errs
 }
 
+// Validate_WorkloadPodGroupSetTemplateReference validates an instance of WorkloadPodGroupSetTemplateReference according
+// to declarative validation rules in the API schema.
+func Validate_WorkloadPodGroupSetTemplateReference(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference) (errs field.ErrorList) {
+	// field schedulingv1alpha2.WorkloadPodGroupSetTemplateReference.WorkloadName
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *string, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			errs = append(errs, validate.LongName(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("workloadName"), &obj.WorkloadName, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference) *string {
+			return &oldObj.WorkloadName
+		}), oldObj != nil)...)
+
+	// field schedulingv1alpha2.WorkloadPodGroupSetTemplateReference.PodGroupSetTemplateName
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj *string, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && (obj == oldObj || (obj != nil && oldObj != nil && *obj == *oldObj)) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.RequiredValue(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			errs = append(errs, validate.ShortName(ctx, op, fldPath, obj, oldObj)...)
+			return
+		}(fldPath.Child("podGroupSetTemplateName"), &obj.PodGroupSetTemplateName, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference) *string {
+			return &oldObj.PodGroupSetTemplateName
+		}), oldObj != nil)...)
+
+	return errs
+}
+
 // Validate_WorkloadPodGroupTemplateReference validates an instance of WorkloadPodGroupTemplateReference according
 // to declarative validation rules in the API schema.
 func Validate_WorkloadPodGroupTemplateReference(ctx context.Context, op operation.Operation, fldPath *field.Path, obj, oldObj *schedulingv1alpha2.WorkloadPodGroupTemplateReference) (errs field.ErrorList) {
@@ -1047,6 +1404,42 @@ func Validate_WorkloadSpec(ctx context.Context, op operation.Operation, fldPath 
 			return
 		}(fldPath.Child("podGroupTemplates"), obj.PodGroupTemplates, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.WorkloadSpec) []schedulingv1alpha2.PodGroupTemplate {
 			return oldObj.PodGroupTemplates
+		}), oldObj != nil)...)
+
+	// field schedulingv1alpha2.WorkloadSpec.PodGroupSetTemplates
+	errs = append(errs,
+		func(fldPath *field.Path, obj, oldObj []schedulingv1alpha2.PodGroupSetTemplate, oldValueCorrelated bool) (errs field.ErrorList) {
+			// don't revalidate unchanged data
+			if oldValueCorrelated && op.Type == operation.Update && equality.Semantic.DeepEqual(obj, oldObj) {
+				return nil
+			}
+			// call field-attached validations
+			earlyReturn := false
+			if e := validate.Immutable(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if e := validate.MaxItems(ctx, op, fldPath, obj, oldObj, 8); len(e) != 0 {
+				errs = append(errs, e...)
+				earlyReturn = true
+			}
+			if e := validate.OptionalSlice(ctx, op, fldPath, obj, oldObj); len(e) != 0 {
+				earlyReturn = true
+			}
+			if earlyReturn {
+				return // do not proceed
+			}
+			// lists with map semantics require unique keys
+			errs = append(errs, validate.Unique(ctx, op, fldPath, obj, oldObj, func(a schedulingv1alpha2.PodGroupSetTemplate, b schedulingv1alpha2.PodGroupSetTemplate) bool {
+				return a.Name == b.Name
+			})...)
+			// iterate the list and call the type's validation function
+			errs = append(errs, validate.EachSliceVal(ctx, op, fldPath, obj, oldObj, func(a schedulingv1alpha2.PodGroupSetTemplate, b schedulingv1alpha2.PodGroupSetTemplate) bool {
+				return a.Name == b.Name
+			}, validate.SemanticDeepEqual, Validate_PodGroupSetTemplate)...)
+			return
+		}(fldPath.Child("podGroupSetTemplates"), obj.PodGroupSetTemplates, safe.Field(oldObj, func(oldObj *schedulingv1alpha2.WorkloadSpec) []schedulingv1alpha2.PodGroupSetTemplate {
+			return oldObj.PodGroupSetTemplates
 		}), oldObj != nil)...)
 
 	return errs

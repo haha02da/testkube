@@ -20,4 +20,6 @@ package v1alpha2
 
 type PodGroupExpansion interface{}
 
+type PodGroupSetExpansion interface{}
+
 type WorkloadExpansion interface{}

@@ -44,6 +44,15 @@ func (GangSchedulingPolicy) SwaggerDoc() map[string]string {
 	return map_GangSchedulingPolicy
 }
 
+var map_ParentReference = map[string]string{
+	"":     "ParentReference references the parent object of a PodGroup or a PodGroupSet in the same namespace. In all cases, the parent object is a PodGroupSet.",
+	"name": "Name specifies the name of the parent PodGroupSet.",
+}
+
+func (ParentReference) SwaggerDoc() map[string]string {
+	return map_ParentReference
+}
+
 var map_PodGroup = map[string]string{
 	"":         "PodGroup represents a runtime instance of pods grouped together. PodGroups are created by workload controllers (Job, LWS, JobSet, etc...) from Workload.podGroupTemplates. PodGroup API enablement is toggled by the GenericWorkload feature gate.",
 	"metadata": "Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
@@ -105,6 +114,75 @@ func (PodGroupSchedulingPolicy) SwaggerDoc() map[string]string {
 	return map_PodGroupSchedulingPolicy
 }
 
+var map_PodGroupSet = map[string]string{
+	"":         "PodGroupSet represents a runtime instance of pod groups grouped together. PodGroupSets are created by workload controllers (Job, LWS, JobSet, etc...) from Workload.podGroupSetTemplates. PodGroupSet API enablement is toggled by the PodGroupSet feature gate.",
+	"metadata": "Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata",
+	"spec":     "Spec defines the desired state of the PodGroupSet.",
+	"status":   "Status represents the current observed state of the PodGroupSet.",
+}
+
+func (PodGroupSet) SwaggerDoc() map[string]string {
+	return map_PodGroupSet
+}
+
+var map_PodGroupSetList = map[string]string{
+	"":         "PodGroupSetList contains a list of PodGroupSet resources.",
+	"metadata": "Standard list metadata.",
+	"items":    "Items is the list of PodGroupSets.",
+}
+
+func (PodGroupSetList) SwaggerDoc() map[string]string {
+	return map_PodGroupSetList
+}
+
+var map_PodGroupSetSchedulingPolicy = map[string]string{
+	"":        "PodGroupSetSchedulingPolicy defines the scheduling configuration for a PodGroupSet. Exactly one policy must be set.",
+	"basic":   "Basic specifies that the pods in this group should be scheduled using standard Kubernetes scheduling behavior.",
+	"setGang": "SetGang specifies that the pods in this group should be scheduled using all-or-nothing semantics.",
+}
+
+func (PodGroupSetSchedulingPolicy) SwaggerDoc() map[string]string {
+	return map_PodGroupSetSchedulingPolicy
+}
+
+var map_PodGroupSetSpec = map[string]string{
+	"parentRef":              "ParentRef references the parent pod group set of this pod group set. If it's nil, then this pod group set is a root of a workload's hierarchy. This field is immutable.",
+	"podGroupSetTemplateRef": "PodGroupSetTemplateRef references an optional PodGroupSet template within other object (e.g. Workload) that was used to create the PodGroupSet. This field is immutable.",
+	"schedulingPolicy":       "SchedulingPolicy defines the scheduling policy for this instance of the PodGroupSet. Controllers are expected to fill this field by copying it from a PodGroupSetTemplate. This field is immutable.",
+}
+
+func (PodGroupSetSpec) SwaggerDoc() map[string]string {
+	return map_PodGroupSetSpec
+}
+
+var map_PodGroupSetStatus = map[string]string{
+	"":           "PodGroupSetStatus represents information about the status of a pod group set.",
+	"conditions": "Conditions represent the latest observations of the PodGroupSet's state.",
+}
+
+func (PodGroupSetStatus) SwaggerDoc() map[string]string {
+	return map_PodGroupSetStatus
+}
+
+var map_PodGroupSetTemplate = map[string]string{
+	"":                 "PodGroupSetTemplate represents a template for a PodGroupSet with a scheduling policy.",
+	"name":             "Name is a unique identifier for the PodGroupSetTemplate within the Workload. It must be a DNS label. This field is immutable.",
+	"schedulingPolicy": "SchedulingPolicy defines the scheduling policy for this PodGroupSetTemplate.",
+}
+
+func (PodGroupSetTemplate) SwaggerDoc() map[string]string {
+	return map_PodGroupSetTemplate
+}
+
+var map_PodGroupSetTemplateReference = map[string]string{
+	"":         "PodGroupSetTemplateReference references a PodGroupSet template defined in some object (e.g. Workload). Exactly one reference must be set.",
+	"workload": "Workload references the PodGroupSetTemplate within the Workload object that was used to create the PodGroupSet.",
+}
+
+func (PodGroupSetTemplateReference) SwaggerDoc() map[string]string {
+	return map_PodGroupSetTemplateReference
+}
+
 var map_PodGroupSpec = map[string]string{
 	"":                      "PodGroupSpec defines the desired state of a PodGroup.",
 	"podGroupTemplateRef":   "PodGroupTemplateRef references an optional PodGroup template within other object (e.g. Workload) that was used to create the PodGroup. This field is immutable.",
@@ -114,6 +192,7 @@ var map_PodGroupSpec = map[string]string{
 	"disruptionMode":        "DisruptionMode defines the mode in which a given PodGroup can be disrupted. Controllers are expected to fill this field by copying it from a PodGroupTemplate. One of Pod, PodGroup. Defaults to Pod if unset. This field is immutable. This field is available only when the WorkloadAwarePreemption feature gate is enabled.",
 	"priorityClassName":     "PriorityClassName defines the priority that should be considered when scheduling this pod group. Controllers are expected to fill this field by copying it from a PodGroupTemplate. Otherwise, it is validated and resolved similarly to the PriorityClassName on PodGroupTemplate (i.e. if no priority class is specified, admission control can set this to the global default priority class if it exists. Otherwise, the pod group's priority will be zero). This field is immutable. This field is available only when the WorkloadAwarePreemption feature gate is enabled.",
 	"priority":              "Priority is the value of priority of this pod group. Various system components use this field to find the priority of the pod group. When Priority Admission Controller is enabled, it prevents users from setting this field. The admission controller populates this field from PriorityClassName. The higher the value, the higher the priority. This field is immutable. This field is available only when the WorkloadAwarePreemption feature gate is enabled.",
+	"parentRef":             "ParentRef references the parent pod group set of this pod group. If it's nil, then this pod group is a root of a workload's hierarchy. This field is used only when the PodGroupSet feature gate is enabled.",
 }
 
 func (PodGroupSpec) SwaggerDoc() map[string]string {
@@ -152,6 +231,14 @@ var map_PodGroupTemplateReference = map[string]string{
 
 func (PodGroupTemplateReference) SwaggerDoc() map[string]string {
 	return map_PodGroupTemplateReference
+}
+
+var map_SetGangSchedulingPolicy = map[string]string{
+	"": "SetGangSchedulingPolicy defines the parameters for gang scheduling.",
+}
+
+func (SetGangSchedulingPolicy) SwaggerDoc() map[string]string {
+	return map_SetGangSchedulingPolicy
 }
 
 var map_TopologyConstraint = map[string]string{
@@ -194,6 +281,16 @@ func (WorkloadList) SwaggerDoc() map[string]string {
 	return map_WorkloadList
 }
 
+var map_WorkloadPodGroupSetTemplateReference = map[string]string{
+	"":                        "WorkloadPodGroupSetTemplateReference references the PodGroupSetTemplate within the Workload object.",
+	"workloadName":            "WorkloadName defines the name of the Workload object.",
+	"podGroupSetTemplateName": "PodGroupSetTemplateName defines the PodGroupSetTemplate name within the Workload object.",
+}
+
+func (WorkloadPodGroupSetTemplateReference) SwaggerDoc() map[string]string {
+	return map_WorkloadPodGroupSetTemplateReference
+}
+
 var map_WorkloadPodGroupTemplateReference = map[string]string{
 	"":                     "WorkloadPodGroupTemplateReference references the PodGroupTemplate within the Workload object.",
 	"workloadName":         "WorkloadName defines the name of the Workload object.",
@@ -205,9 +302,10 @@ func (WorkloadPodGroupTemplateReference) SwaggerDoc() map[string]string {
 }
 
 var map_WorkloadSpec = map[string]string{
-	"":                  "WorkloadSpec defines the desired state of a Workload.",
-	"controllerRef":     "ControllerRef is an optional reference to the controlling object, such as a Deployment or Job. This field is intended for use by tools like CLIs to provide a link back to the original workload definition. This field is immutable.",
-	"podGroupTemplates": "PodGroupTemplates is the list of templates that make up the Workload. The maximum number of templates is 8. This field is immutable.",
+	"":                     "WorkloadSpec defines the desired state of a Workload.",
+	"controllerRef":        "ControllerRef is an optional reference to the controlling object, such as a Deployment or Job. This field is intended for use by tools like CLIs to provide a link back to the original workload definition. This field is immutable.",
+	"podGroupTemplates":    "PodGroupTemplates is the list of PodGroup templates that make up the Workload. The maximum number of templates is 8. This field is immutable.",
+	"podGroupSetTemplates": "PodGroupSetTemplates is the list of PodGroupSet templates that make up the Workload. The maximum number of templates is 8. This field is immutable.",
 }
 
 func (WorkloadSpec) SwaggerDoc() map[string]string {

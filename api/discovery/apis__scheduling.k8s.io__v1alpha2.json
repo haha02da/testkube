@@ -32,6 +32,34 @@
       ]
     },
     {
+      "kind": "PodGroupSet",
+      "name": "podgroupsets",
+      "namespaced": true,
+      "singularName": "podgroupset",
+      "storageVersionHash": "iXwgIwuOgxY=",
+      "verbs": [
+        "create",
+        "delete",
+        "deletecollection",
+        "get",
+        "list",
+        "patch",
+        "update",
+        "watch"
+      ]
+    },
+    {
+      "kind": "PodGroupSet",
+      "name": "podgroupsets/status",
+      "namespaced": true,
+      "singularName": "",
+      "verbs": [
+        "get",
+        "patch",
+        "update"
+      ]
+    },
+    {
       "kind": "Workload",
       "name": "workloads",
       "namespaced": true,

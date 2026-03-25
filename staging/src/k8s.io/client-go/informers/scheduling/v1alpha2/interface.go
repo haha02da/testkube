@@ -26,6 +26,8 @@ import (
 type Interface interface {
 	// PodGroups returns a PodGroupInformer.
 	PodGroups() PodGroupInformer
+	// PodGroupSets returns a PodGroupSetInformer.
+	PodGroupSets() PodGroupSetInformer
 	// Workloads returns a WorkloadInformer.
 	Workloads() WorkloadInformer
 }
@@ -44,6 +46,11 @@ func New(f internalinterfaces.SharedInformerFactory, namespace string, tweakList
 // PodGroups returns a PodGroupInformer.
 func (v *version) PodGroups() PodGroupInformer {
 	return &podGroupInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
+}
+
+// PodGroupSets returns a PodGroupSetInformer.
+func (v *version) PodGroupSets() PodGroupSetInformer {
+	return &podGroupSetInformer{factory: v.factory, namespace: v.namespace, tweakListOptions: v.tweakListOptions}
 }
 
 // Workloads returns a WorkloadInformer.

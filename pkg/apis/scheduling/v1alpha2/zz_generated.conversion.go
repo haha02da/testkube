@@ -58,6 +58,16 @@ func RegisterConversions(s *runtime.Scheme) error {
 	}); err != nil {
 		return err
 	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.ParentReference)(nil), (*scheduling.ParentReference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_ParentReference_To_scheduling_ParentReference(a.(*schedulingv1alpha2.ParentReference), b.(*scheduling.ParentReference), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.ParentReference)(nil), (*schedulingv1alpha2.ParentReference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_ParentReference_To_v1alpha2_ParentReference(a.(*scheduling.ParentReference), b.(*schedulingv1alpha2.ParentReference), scope)
+	}); err != nil {
+		return err
+	}
 	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroup)(nil), (*scheduling.PodGroup)(nil), func(a, b interface{}, scope conversion.Scope) error {
 		return Convert_v1alpha2_PodGroup_To_scheduling_PodGroup(a.(*schedulingv1alpha2.PodGroup), b.(*scheduling.PodGroup), scope)
 	}); err != nil {
@@ -118,6 +128,76 @@ func RegisterConversions(s *runtime.Scheme) error {
 	}); err != nil {
 		return err
 	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroupSet)(nil), (*scheduling.PodGroupSet)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_PodGroupSet_To_scheduling_PodGroupSet(a.(*schedulingv1alpha2.PodGroupSet), b.(*scheduling.PodGroupSet), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.PodGroupSet)(nil), (*schedulingv1alpha2.PodGroupSet)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_PodGroupSet_To_v1alpha2_PodGroupSet(a.(*scheduling.PodGroupSet), b.(*schedulingv1alpha2.PodGroupSet), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroupSetList)(nil), (*scheduling.PodGroupSetList)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_PodGroupSetList_To_scheduling_PodGroupSetList(a.(*schedulingv1alpha2.PodGroupSetList), b.(*scheduling.PodGroupSetList), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.PodGroupSetList)(nil), (*schedulingv1alpha2.PodGroupSetList)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_PodGroupSetList_To_v1alpha2_PodGroupSetList(a.(*scheduling.PodGroupSetList), b.(*schedulingv1alpha2.PodGroupSetList), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroupSetSchedulingPolicy)(nil), (*scheduling.PodGroupSetSchedulingPolicy)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_PodGroupSetSchedulingPolicy_To_scheduling_PodGroupSetSchedulingPolicy(a.(*schedulingv1alpha2.PodGroupSetSchedulingPolicy), b.(*scheduling.PodGroupSetSchedulingPolicy), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.PodGroupSetSchedulingPolicy)(nil), (*schedulingv1alpha2.PodGroupSetSchedulingPolicy)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_PodGroupSetSchedulingPolicy_To_v1alpha2_PodGroupSetSchedulingPolicy(a.(*scheduling.PodGroupSetSchedulingPolicy), b.(*schedulingv1alpha2.PodGroupSetSchedulingPolicy), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroupSetSpec)(nil), (*scheduling.PodGroupSetSpec)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_PodGroupSetSpec_To_scheduling_PodGroupSetSpec(a.(*schedulingv1alpha2.PodGroupSetSpec), b.(*scheduling.PodGroupSetSpec), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.PodGroupSetSpec)(nil), (*schedulingv1alpha2.PodGroupSetSpec)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_PodGroupSetSpec_To_v1alpha2_PodGroupSetSpec(a.(*scheduling.PodGroupSetSpec), b.(*schedulingv1alpha2.PodGroupSetSpec), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroupSetStatus)(nil), (*scheduling.PodGroupSetStatus)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_PodGroupSetStatus_To_scheduling_PodGroupSetStatus(a.(*schedulingv1alpha2.PodGroupSetStatus), b.(*scheduling.PodGroupSetStatus), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.PodGroupSetStatus)(nil), (*schedulingv1alpha2.PodGroupSetStatus)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_PodGroupSetStatus_To_v1alpha2_PodGroupSetStatus(a.(*scheduling.PodGroupSetStatus), b.(*schedulingv1alpha2.PodGroupSetStatus), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroupSetTemplate)(nil), (*scheduling.PodGroupSetTemplate)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_PodGroupSetTemplate_To_scheduling_PodGroupSetTemplate(a.(*schedulingv1alpha2.PodGroupSetTemplate), b.(*scheduling.PodGroupSetTemplate), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.PodGroupSetTemplate)(nil), (*schedulingv1alpha2.PodGroupSetTemplate)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_PodGroupSetTemplate_To_v1alpha2_PodGroupSetTemplate(a.(*scheduling.PodGroupSetTemplate), b.(*schedulingv1alpha2.PodGroupSetTemplate), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroupSetTemplateReference)(nil), (*scheduling.PodGroupSetTemplateReference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_PodGroupSetTemplateReference_To_scheduling_PodGroupSetTemplateReference(a.(*schedulingv1alpha2.PodGroupSetTemplateReference), b.(*scheduling.PodGroupSetTemplateReference), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.PodGroupSetTemplateReference)(nil), (*schedulingv1alpha2.PodGroupSetTemplateReference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_PodGroupSetTemplateReference_To_v1alpha2_PodGroupSetTemplateReference(a.(*scheduling.PodGroupSetTemplateReference), b.(*schedulingv1alpha2.PodGroupSetTemplateReference), scope)
+	}); err != nil {
+		return err
+	}
 	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.PodGroupSpec)(nil), (*scheduling.PodGroupSpec)(nil), func(a, b interface{}, scope conversion.Scope) error {
 		return Convert_v1alpha2_PodGroupSpec_To_scheduling_PodGroupSpec(a.(*schedulingv1alpha2.PodGroupSpec), b.(*scheduling.PodGroupSpec), scope)
 	}); err != nil {
@@ -158,6 +238,16 @@ func RegisterConversions(s *runtime.Scheme) error {
 	}); err != nil {
 		return err
 	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.SetGangSchedulingPolicy)(nil), (*scheduling.SetGangSchedulingPolicy)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_SetGangSchedulingPolicy_To_scheduling_SetGangSchedulingPolicy(a.(*schedulingv1alpha2.SetGangSchedulingPolicy), b.(*scheduling.SetGangSchedulingPolicy), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.SetGangSchedulingPolicy)(nil), (*schedulingv1alpha2.SetGangSchedulingPolicy)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_SetGangSchedulingPolicy_To_v1alpha2_SetGangSchedulingPolicy(a.(*scheduling.SetGangSchedulingPolicy), b.(*schedulingv1alpha2.SetGangSchedulingPolicy), scope)
+	}); err != nil {
+		return err
+	}
 	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.TopologyConstraint)(nil), (*scheduling.TopologyConstraint)(nil), func(a, b interface{}, scope conversion.Scope) error {
 		return Convert_v1alpha2_TopologyConstraint_To_scheduling_TopologyConstraint(a.(*schedulingv1alpha2.TopologyConstraint), b.(*scheduling.TopologyConstraint), scope)
 	}); err != nil {
@@ -195,6 +285,16 @@ func RegisterConversions(s *runtime.Scheme) error {
 	}
 	if err := s.AddGeneratedConversionFunc((*scheduling.WorkloadList)(nil), (*schedulingv1alpha2.WorkloadList)(nil), func(a, b interface{}, scope conversion.Scope) error {
 		return Convert_scheduling_WorkloadList_To_v1alpha2_WorkloadList(a.(*scheduling.WorkloadList), b.(*schedulingv1alpha2.WorkloadList), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*schedulingv1alpha2.WorkloadPodGroupSetTemplateReference)(nil), (*scheduling.WorkloadPodGroupSetTemplateReference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_v1alpha2_WorkloadPodGroupSetTemplateReference_To_scheduling_WorkloadPodGroupSetTemplateReference(a.(*schedulingv1alpha2.WorkloadPodGroupSetTemplateReference), b.(*scheduling.WorkloadPodGroupSetTemplateReference), scope)
+	}); err != nil {
+		return err
+	}
+	if err := s.AddGeneratedConversionFunc((*scheduling.WorkloadPodGroupSetTemplateReference)(nil), (*schedulingv1alpha2.WorkloadPodGroupSetTemplateReference)(nil), func(a, b interface{}, scope conversion.Scope) error {
+		return Convert_scheduling_WorkloadPodGroupSetTemplateReference_To_v1alpha2_WorkloadPodGroupSetTemplateReference(a.(*scheduling.WorkloadPodGroupSetTemplateReference), b.(*schedulingv1alpha2.WorkloadPodGroupSetTemplateReference), scope)
 	}); err != nil {
 		return err
 	}
@@ -257,6 +357,26 @@ func autoConvert_scheduling_GangSchedulingPolicy_To_v1alpha2_GangSchedulingPolic
 // Convert_scheduling_GangSchedulingPolicy_To_v1alpha2_GangSchedulingPolicy is an autogenerated conversion function.
 func Convert_scheduling_GangSchedulingPolicy_To_v1alpha2_GangSchedulingPolicy(in *scheduling.GangSchedulingPolicy, out *schedulingv1alpha2.GangSchedulingPolicy, s conversion.Scope) error {
 	return autoConvert_scheduling_GangSchedulingPolicy_To_v1alpha2_GangSchedulingPolicy(in, out, s)
+}
+
+func autoConvert_v1alpha2_ParentReference_To_scheduling_ParentReference(in *schedulingv1alpha2.ParentReference, out *scheduling.ParentReference, s conversion.Scope) error {
+	out.Name = in.Name
+	return nil
+}
+
+// Convert_v1alpha2_ParentReference_To_scheduling_ParentReference is an autogenerated conversion function.
+func Convert_v1alpha2_ParentReference_To_scheduling_ParentReference(in *schedulingv1alpha2.ParentReference, out *scheduling.ParentReference, s conversion.Scope) error {
+	return autoConvert_v1alpha2_ParentReference_To_scheduling_ParentReference(in, out, s)
+}
+
+func autoConvert_scheduling_ParentReference_To_v1alpha2_ParentReference(in *scheduling.ParentReference, out *schedulingv1alpha2.ParentReference, s conversion.Scope) error {
+	out.Name = in.Name
+	return nil
+}
+
+// Convert_scheduling_ParentReference_To_v1alpha2_ParentReference is an autogenerated conversion function.
+func Convert_scheduling_ParentReference_To_v1alpha2_ParentReference(in *scheduling.ParentReference, out *schedulingv1alpha2.ParentReference, s conversion.Scope) error {
+	return autoConvert_scheduling_ParentReference_To_v1alpha2_ParentReference(in, out, s)
 }
 
 func autoConvert_v1alpha2_PodGroup_To_scheduling_PodGroup(in *schedulingv1alpha2.PodGroup, out *scheduling.PodGroup, s conversion.Scope) error {
@@ -401,6 +521,176 @@ func Convert_scheduling_PodGroupSchedulingPolicy_To_v1alpha2_PodGroupSchedulingP
 	return autoConvert_scheduling_PodGroupSchedulingPolicy_To_v1alpha2_PodGroupSchedulingPolicy(in, out, s)
 }
 
+func autoConvert_v1alpha2_PodGroupSet_To_scheduling_PodGroupSet(in *schedulingv1alpha2.PodGroupSet, out *scheduling.PodGroupSet, s conversion.Scope) error {
+	out.ObjectMeta = in.ObjectMeta
+	if err := Convert_v1alpha2_PodGroupSetSpec_To_scheduling_PodGroupSetSpec(&in.Spec, &out.Spec, s); err != nil {
+		return err
+	}
+	if err := Convert_v1alpha2_PodGroupSetStatus_To_scheduling_PodGroupSetStatus(&in.Status, &out.Status, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_v1alpha2_PodGroupSet_To_scheduling_PodGroupSet is an autogenerated conversion function.
+func Convert_v1alpha2_PodGroupSet_To_scheduling_PodGroupSet(in *schedulingv1alpha2.PodGroupSet, out *scheduling.PodGroupSet, s conversion.Scope) error {
+	return autoConvert_v1alpha2_PodGroupSet_To_scheduling_PodGroupSet(in, out, s)
+}
+
+func autoConvert_scheduling_PodGroupSet_To_v1alpha2_PodGroupSet(in *scheduling.PodGroupSet, out *schedulingv1alpha2.PodGroupSet, s conversion.Scope) error {
+	out.ObjectMeta = in.ObjectMeta
+	if err := Convert_scheduling_PodGroupSetSpec_To_v1alpha2_PodGroupSetSpec(&in.Spec, &out.Spec, s); err != nil {
+		return err
+	}
+	if err := Convert_scheduling_PodGroupSetStatus_To_v1alpha2_PodGroupSetStatus(&in.Status, &out.Status, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_scheduling_PodGroupSet_To_v1alpha2_PodGroupSet is an autogenerated conversion function.
+func Convert_scheduling_PodGroupSet_To_v1alpha2_PodGroupSet(in *scheduling.PodGroupSet, out *schedulingv1alpha2.PodGroupSet, s conversion.Scope) error {
+	return autoConvert_scheduling_PodGroupSet_To_v1alpha2_PodGroupSet(in, out, s)
+}
+
+func autoConvert_v1alpha2_PodGroupSetList_To_scheduling_PodGroupSetList(in *schedulingv1alpha2.PodGroupSetList, out *scheduling.PodGroupSetList, s conversion.Scope) error {
+	out.ListMeta = in.ListMeta
+	out.Items = *(*[]scheduling.PodGroupSet)(unsafe.Pointer(&in.Items))
+	return nil
+}
+
+// Convert_v1alpha2_PodGroupSetList_To_scheduling_PodGroupSetList is an autogenerated conversion function.
+func Convert_v1alpha2_PodGroupSetList_To_scheduling_PodGroupSetList(in *schedulingv1alpha2.PodGroupSetList, out *scheduling.PodGroupSetList, s conversion.Scope) error {
+	return autoConvert_v1alpha2_PodGroupSetList_To_scheduling_PodGroupSetList(in, out, s)
+}
+
+func autoConvert_scheduling_PodGroupSetList_To_v1alpha2_PodGroupSetList(in *scheduling.PodGroupSetList, out *schedulingv1alpha2.PodGroupSetList, s conversion.Scope) error {
+	out.ListMeta = in.ListMeta
+	out.Items = *(*[]schedulingv1alpha2.PodGroupSet)(unsafe.Pointer(&in.Items))
+	return nil
+}
+
+// Convert_scheduling_PodGroupSetList_To_v1alpha2_PodGroupSetList is an autogenerated conversion function.
+func Convert_scheduling_PodGroupSetList_To_v1alpha2_PodGroupSetList(in *scheduling.PodGroupSetList, out *schedulingv1alpha2.PodGroupSetList, s conversion.Scope) error {
+	return autoConvert_scheduling_PodGroupSetList_To_v1alpha2_PodGroupSetList(in, out, s)
+}
+
+func autoConvert_v1alpha2_PodGroupSetSchedulingPolicy_To_scheduling_PodGroupSetSchedulingPolicy(in *schedulingv1alpha2.PodGroupSetSchedulingPolicy, out *scheduling.PodGroupSetSchedulingPolicy, s conversion.Scope) error {
+	out.Basic = (*scheduling.BasicSchedulingPolicy)(unsafe.Pointer(in.Basic))
+	out.SetGang = (*scheduling.SetGangSchedulingPolicy)(unsafe.Pointer(in.SetGang))
+	return nil
+}
+
+// Convert_v1alpha2_PodGroupSetSchedulingPolicy_To_scheduling_PodGroupSetSchedulingPolicy is an autogenerated conversion function.
+func Convert_v1alpha2_PodGroupSetSchedulingPolicy_To_scheduling_PodGroupSetSchedulingPolicy(in *schedulingv1alpha2.PodGroupSetSchedulingPolicy, out *scheduling.PodGroupSetSchedulingPolicy, s conversion.Scope) error {
+	return autoConvert_v1alpha2_PodGroupSetSchedulingPolicy_To_scheduling_PodGroupSetSchedulingPolicy(in, out, s)
+}
+
+func autoConvert_scheduling_PodGroupSetSchedulingPolicy_To_v1alpha2_PodGroupSetSchedulingPolicy(in *scheduling.PodGroupSetSchedulingPolicy, out *schedulingv1alpha2.PodGroupSetSchedulingPolicy, s conversion.Scope) error {
+	out.Basic = (*schedulingv1alpha2.BasicSchedulingPolicy)(unsafe.Pointer(in.Basic))
+	out.SetGang = (*schedulingv1alpha2.SetGangSchedulingPolicy)(unsafe.Pointer(in.SetGang))
+	return nil
+}
+
+// Convert_scheduling_PodGroupSetSchedulingPolicy_To_v1alpha2_PodGroupSetSchedulingPolicy is an autogenerated conversion function.
+func Convert_scheduling_PodGroupSetSchedulingPolicy_To_v1alpha2_PodGroupSetSchedulingPolicy(in *scheduling.PodGroupSetSchedulingPolicy, out *schedulingv1alpha2.PodGroupSetSchedulingPolicy, s conversion.Scope) error {
+	return autoConvert_scheduling_PodGroupSetSchedulingPolicy_To_v1alpha2_PodGroupSetSchedulingPolicy(in, out, s)
+}
+
+func autoConvert_v1alpha2_PodGroupSetSpec_To_scheduling_PodGroupSetSpec(in *schedulingv1alpha2.PodGroupSetSpec, out *scheduling.PodGroupSetSpec, s conversion.Scope) error {
+	out.ParentRef = (*scheduling.ParentReference)(unsafe.Pointer(in.ParentRef))
+	out.PodGroupSetTemplateRef = (*scheduling.PodGroupSetTemplateReference)(unsafe.Pointer(in.PodGroupSetTemplateRef))
+	if err := Convert_v1alpha2_PodGroupSetSchedulingPolicy_To_scheduling_PodGroupSetSchedulingPolicy(&in.SchedulingPolicy, &out.SchedulingPolicy, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_v1alpha2_PodGroupSetSpec_To_scheduling_PodGroupSetSpec is an autogenerated conversion function.
+func Convert_v1alpha2_PodGroupSetSpec_To_scheduling_PodGroupSetSpec(in *schedulingv1alpha2.PodGroupSetSpec, out *scheduling.PodGroupSetSpec, s conversion.Scope) error {
+	return autoConvert_v1alpha2_PodGroupSetSpec_To_scheduling_PodGroupSetSpec(in, out, s)
+}
+
+func autoConvert_scheduling_PodGroupSetSpec_To_v1alpha2_PodGroupSetSpec(in *scheduling.PodGroupSetSpec, out *schedulingv1alpha2.PodGroupSetSpec, s conversion.Scope) error {
+	out.ParentRef = (*schedulingv1alpha2.ParentReference)(unsafe.Pointer(in.ParentRef))
+	out.PodGroupSetTemplateRef = (*schedulingv1alpha2.PodGroupSetTemplateReference)(unsafe.Pointer(in.PodGroupSetTemplateRef))
+	if err := Convert_scheduling_PodGroupSetSchedulingPolicy_To_v1alpha2_PodGroupSetSchedulingPolicy(&in.SchedulingPolicy, &out.SchedulingPolicy, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_scheduling_PodGroupSetSpec_To_v1alpha2_PodGroupSetSpec is an autogenerated conversion function.
+func Convert_scheduling_PodGroupSetSpec_To_v1alpha2_PodGroupSetSpec(in *scheduling.PodGroupSetSpec, out *schedulingv1alpha2.PodGroupSetSpec, s conversion.Scope) error {
+	return autoConvert_scheduling_PodGroupSetSpec_To_v1alpha2_PodGroupSetSpec(in, out, s)
+}
+
+func autoConvert_v1alpha2_PodGroupSetStatus_To_scheduling_PodGroupSetStatus(in *schedulingv1alpha2.PodGroupSetStatus, out *scheduling.PodGroupSetStatus, s conversion.Scope) error {
+	out.Conditions = *(*[]v1.Condition)(unsafe.Pointer(&in.Conditions))
+	return nil
+}
+
+// Convert_v1alpha2_PodGroupSetStatus_To_scheduling_PodGroupSetStatus is an autogenerated conversion function.
+func Convert_v1alpha2_PodGroupSetStatus_To_scheduling_PodGroupSetStatus(in *schedulingv1alpha2.PodGroupSetStatus, out *scheduling.PodGroupSetStatus, s conversion.Scope) error {
+	return autoConvert_v1alpha2_PodGroupSetStatus_To_scheduling_PodGroupSetStatus(in, out, s)
+}
+
+func autoConvert_scheduling_PodGroupSetStatus_To_v1alpha2_PodGroupSetStatus(in *scheduling.PodGroupSetStatus, out *schedulingv1alpha2.PodGroupSetStatus, s conversion.Scope) error {
+	out.Conditions = *(*[]v1.Condition)(unsafe.Pointer(&in.Conditions))
+	return nil
+}
+
+// Convert_scheduling_PodGroupSetStatus_To_v1alpha2_PodGroupSetStatus is an autogenerated conversion function.
+func Convert_scheduling_PodGroupSetStatus_To_v1alpha2_PodGroupSetStatus(in *scheduling.PodGroupSetStatus, out *schedulingv1alpha2.PodGroupSetStatus, s conversion.Scope) error {
+	return autoConvert_scheduling_PodGroupSetStatus_To_v1alpha2_PodGroupSetStatus(in, out, s)
+}
+
+func autoConvert_v1alpha2_PodGroupSetTemplate_To_scheduling_PodGroupSetTemplate(in *schedulingv1alpha2.PodGroupSetTemplate, out *scheduling.PodGroupSetTemplate, s conversion.Scope) error {
+	out.Name = in.Name
+	if err := Convert_v1alpha2_PodGroupSetSchedulingPolicy_To_scheduling_PodGroupSetSchedulingPolicy(&in.SchedulingPolicy, &out.SchedulingPolicy, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_v1alpha2_PodGroupSetTemplate_To_scheduling_PodGroupSetTemplate is an autogenerated conversion function.
+func Convert_v1alpha2_PodGroupSetTemplate_To_scheduling_PodGroupSetTemplate(in *schedulingv1alpha2.PodGroupSetTemplate, out *scheduling.PodGroupSetTemplate, s conversion.Scope) error {
+	return autoConvert_v1alpha2_PodGroupSetTemplate_To_scheduling_PodGroupSetTemplate(in, out, s)
+}
+
+func autoConvert_scheduling_PodGroupSetTemplate_To_v1alpha2_PodGroupSetTemplate(in *scheduling.PodGroupSetTemplate, out *schedulingv1alpha2.PodGroupSetTemplate, s conversion.Scope) error {
+	out.Name = in.Name
+	if err := Convert_scheduling_PodGroupSetSchedulingPolicy_To_v1alpha2_PodGroupSetSchedulingPolicy(&in.SchedulingPolicy, &out.SchedulingPolicy, s); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Convert_scheduling_PodGroupSetTemplate_To_v1alpha2_PodGroupSetTemplate is an autogenerated conversion function.
+func Convert_scheduling_PodGroupSetTemplate_To_v1alpha2_PodGroupSetTemplate(in *scheduling.PodGroupSetTemplate, out *schedulingv1alpha2.PodGroupSetTemplate, s conversion.Scope) error {
+	return autoConvert_scheduling_PodGroupSetTemplate_To_v1alpha2_PodGroupSetTemplate(in, out, s)
+}
+
+func autoConvert_v1alpha2_PodGroupSetTemplateReference_To_scheduling_PodGroupSetTemplateReference(in *schedulingv1alpha2.PodGroupSetTemplateReference, out *scheduling.PodGroupSetTemplateReference, s conversion.Scope) error {
+	out.Workload = (*scheduling.WorkloadPodGroupSetTemplateReference)(unsafe.Pointer(in.Workload))
+	return nil
+}
+
+// Convert_v1alpha2_PodGroupSetTemplateReference_To_scheduling_PodGroupSetTemplateReference is an autogenerated conversion function.
+func Convert_v1alpha2_PodGroupSetTemplateReference_To_scheduling_PodGroupSetTemplateReference(in *schedulingv1alpha2.PodGroupSetTemplateReference, out *scheduling.PodGroupSetTemplateReference, s conversion.Scope) error {
+	return autoConvert_v1alpha2_PodGroupSetTemplateReference_To_scheduling_PodGroupSetTemplateReference(in, out, s)
+}
+
+func autoConvert_scheduling_PodGroupSetTemplateReference_To_v1alpha2_PodGroupSetTemplateReference(in *scheduling.PodGroupSetTemplateReference, out *schedulingv1alpha2.PodGroupSetTemplateReference, s conversion.Scope) error {
+	out.Workload = (*schedulingv1alpha2.WorkloadPodGroupSetTemplateReference)(unsafe.Pointer(in.Workload))
+	return nil
+}
+
+// Convert_scheduling_PodGroupSetTemplateReference_To_v1alpha2_PodGroupSetTemplateReference is an autogenerated conversion function.
+func Convert_scheduling_PodGroupSetTemplateReference_To_v1alpha2_PodGroupSetTemplateReference(in *scheduling.PodGroupSetTemplateReference, out *schedulingv1alpha2.PodGroupSetTemplateReference, s conversion.Scope) error {
+	return autoConvert_scheduling_PodGroupSetTemplateReference_To_v1alpha2_PodGroupSetTemplateReference(in, out, s)
+}
+
 func autoConvert_v1alpha2_PodGroupSpec_To_scheduling_PodGroupSpec(in *schedulingv1alpha2.PodGroupSpec, out *scheduling.PodGroupSpec, s conversion.Scope) error {
 	out.PodGroupTemplateRef = (*scheduling.PodGroupTemplateReference)(unsafe.Pointer(in.PodGroupTemplateRef))
 	if err := Convert_v1alpha2_PodGroupSchedulingPolicy_To_scheduling_PodGroupSchedulingPolicy(&in.SchedulingPolicy, &out.SchedulingPolicy, s); err != nil {
@@ -411,6 +701,7 @@ func autoConvert_v1alpha2_PodGroupSpec_To_scheduling_PodGroupSpec(in *scheduling
 	out.DisruptionMode = (*scheduling.DisruptionMode)(unsafe.Pointer(in.DisruptionMode))
 	out.PriorityClassName = in.PriorityClassName
 	out.Priority = (*int32)(unsafe.Pointer(in.Priority))
+	out.ParentRef = (*scheduling.ParentReference)(unsafe.Pointer(in.ParentRef))
 	return nil
 }
 
@@ -429,6 +720,7 @@ func autoConvert_scheduling_PodGroupSpec_To_v1alpha2_PodGroupSpec(in *scheduling
 	out.DisruptionMode = (*schedulingv1alpha2.DisruptionMode)(unsafe.Pointer(in.DisruptionMode))
 	out.PriorityClassName = in.PriorityClassName
 	out.Priority = (*int32)(unsafe.Pointer(in.Priority))
+	out.ParentRef = (*schedulingv1alpha2.ParentReference)(unsafe.Pointer(in.ParentRef))
 	return nil
 }
 
@@ -513,6 +805,24 @@ func autoConvert_scheduling_PodGroupTemplateReference_To_v1alpha2_PodGroupTempla
 // Convert_scheduling_PodGroupTemplateReference_To_v1alpha2_PodGroupTemplateReference is an autogenerated conversion function.
 func Convert_scheduling_PodGroupTemplateReference_To_v1alpha2_PodGroupTemplateReference(in *scheduling.PodGroupTemplateReference, out *schedulingv1alpha2.PodGroupTemplateReference, s conversion.Scope) error {
 	return autoConvert_scheduling_PodGroupTemplateReference_To_v1alpha2_PodGroupTemplateReference(in, out, s)
+}
+
+func autoConvert_v1alpha2_SetGangSchedulingPolicy_To_scheduling_SetGangSchedulingPolicy(in *schedulingv1alpha2.SetGangSchedulingPolicy, out *scheduling.SetGangSchedulingPolicy, s conversion.Scope) error {
+	return nil
+}
+
+// Convert_v1alpha2_SetGangSchedulingPolicy_To_scheduling_SetGangSchedulingPolicy is an autogenerated conversion function.
+func Convert_v1alpha2_SetGangSchedulingPolicy_To_scheduling_SetGangSchedulingPolicy(in *schedulingv1alpha2.SetGangSchedulingPolicy, out *scheduling.SetGangSchedulingPolicy, s conversion.Scope) error {
+	return autoConvert_v1alpha2_SetGangSchedulingPolicy_To_scheduling_SetGangSchedulingPolicy(in, out, s)
+}
+
+func autoConvert_scheduling_SetGangSchedulingPolicy_To_v1alpha2_SetGangSchedulingPolicy(in *scheduling.SetGangSchedulingPolicy, out *schedulingv1alpha2.SetGangSchedulingPolicy, s conversion.Scope) error {
+	return nil
+}
+
+// Convert_scheduling_SetGangSchedulingPolicy_To_v1alpha2_SetGangSchedulingPolicy is an autogenerated conversion function.
+func Convert_scheduling_SetGangSchedulingPolicy_To_v1alpha2_SetGangSchedulingPolicy(in *scheduling.SetGangSchedulingPolicy, out *schedulingv1alpha2.SetGangSchedulingPolicy, s conversion.Scope) error {
+	return autoConvert_scheduling_SetGangSchedulingPolicy_To_v1alpha2_SetGangSchedulingPolicy(in, out, s)
 }
 
 func autoConvert_v1alpha2_TopologyConstraint_To_scheduling_TopologyConstraint(in *schedulingv1alpha2.TopologyConstraint, out *scheduling.TopologyConstraint, s conversion.Scope) error {
@@ -607,6 +917,28 @@ func Convert_scheduling_WorkloadList_To_v1alpha2_WorkloadList(in *scheduling.Wor
 	return autoConvert_scheduling_WorkloadList_To_v1alpha2_WorkloadList(in, out, s)
 }
 
+func autoConvert_v1alpha2_WorkloadPodGroupSetTemplateReference_To_scheduling_WorkloadPodGroupSetTemplateReference(in *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference, out *scheduling.WorkloadPodGroupSetTemplateReference, s conversion.Scope) error {
+	out.WorkloadName = in.WorkloadName
+	out.PodGroupSetTemplateName = in.PodGroupSetTemplateName
+	return nil
+}
+
+// Convert_v1alpha2_WorkloadPodGroupSetTemplateReference_To_scheduling_WorkloadPodGroupSetTemplateReference is an autogenerated conversion function.
+func Convert_v1alpha2_WorkloadPodGroupSetTemplateReference_To_scheduling_WorkloadPodGroupSetTemplateReference(in *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference, out *scheduling.WorkloadPodGroupSetTemplateReference, s conversion.Scope) error {
+	return autoConvert_v1alpha2_WorkloadPodGroupSetTemplateReference_To_scheduling_WorkloadPodGroupSetTemplateReference(in, out, s)
+}
+
+func autoConvert_scheduling_WorkloadPodGroupSetTemplateReference_To_v1alpha2_WorkloadPodGroupSetTemplateReference(in *scheduling.WorkloadPodGroupSetTemplateReference, out *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference, s conversion.Scope) error {
+	out.WorkloadName = in.WorkloadName
+	out.PodGroupSetTemplateName = in.PodGroupSetTemplateName
+	return nil
+}
+
+// Convert_scheduling_WorkloadPodGroupSetTemplateReference_To_v1alpha2_WorkloadPodGroupSetTemplateReference is an autogenerated conversion function.
+func Convert_scheduling_WorkloadPodGroupSetTemplateReference_To_v1alpha2_WorkloadPodGroupSetTemplateReference(in *scheduling.WorkloadPodGroupSetTemplateReference, out *schedulingv1alpha2.WorkloadPodGroupSetTemplateReference, s conversion.Scope) error {
+	return autoConvert_scheduling_WorkloadPodGroupSetTemplateReference_To_v1alpha2_WorkloadPodGroupSetTemplateReference(in, out, s)
+}
+
 func autoConvert_v1alpha2_WorkloadPodGroupTemplateReference_To_scheduling_WorkloadPodGroupTemplateReference(in *schedulingv1alpha2.WorkloadPodGroupTemplateReference, out *scheduling.WorkloadPodGroupTemplateReference, s conversion.Scope) error {
 	out.WorkloadName = in.WorkloadName
 	out.PodGroupTemplateName = in.PodGroupTemplateName
@@ -632,6 +964,7 @@ func Convert_scheduling_WorkloadPodGroupTemplateReference_To_v1alpha2_WorkloadPo
 func autoConvert_v1alpha2_WorkloadSpec_To_scheduling_WorkloadSpec(in *schedulingv1alpha2.WorkloadSpec, out *scheduling.WorkloadSpec, s conversion.Scope) error {
 	out.ControllerRef = (*scheduling.TypedLocalObjectReference)(unsafe.Pointer(in.ControllerRef))
 	out.PodGroupTemplates = *(*[]scheduling.PodGroupTemplate)(unsafe.Pointer(&in.PodGroupTemplates))
+	out.PodGroupSetTemplates = *(*[]scheduling.PodGroupSetTemplate)(unsafe.Pointer(&in.PodGroupSetTemplates))
 	return nil
 }
 
@@ -643,6 +976,7 @@ func Convert_v1alpha2_WorkloadSpec_To_scheduling_WorkloadSpec(in *schedulingv1al
 func autoConvert_scheduling_WorkloadSpec_To_v1alpha2_WorkloadSpec(in *scheduling.WorkloadSpec, out *schedulingv1alpha2.WorkloadSpec, s conversion.Scope) error {
 	out.ControllerRef = (*schedulingv1alpha2.TypedLocalObjectReference)(unsafe.Pointer(in.ControllerRef))
 	out.PodGroupTemplates = *(*[]schedulingv1alpha2.PodGroupTemplate)(unsafe.Pointer(&in.PodGroupTemplates))
+	out.PodGroupSetTemplates = *(*[]schedulingv1alpha2.PodGroupSetTemplate)(unsafe.Pointer(&in.PodGroupSetTemplates))
 	return nil
 }
 

@@ -29,6 +29,7 @@ import (
 type SchedulingV1alpha2Interface interface {
 	RESTClient() rest.Interface
 	PodGroupsGetter
+	PodGroupSetsGetter
 	WorkloadsGetter
 }
 
@@ -39,6 +40,10 @@ type SchedulingV1alpha2Client struct {
 
 func (c *SchedulingV1alpha2Client) PodGroups(namespace string) PodGroupInterface {
 	return newPodGroups(c, namespace)
+}
+
+func (c *SchedulingV1alpha2Client) PodGroupSets(namespace string) PodGroupSetInterface {
+	return newPodGroupSets(c, namespace)
 }
 
 func (c *SchedulingV1alpha2Client) Workloads(namespace string) WorkloadInterface {

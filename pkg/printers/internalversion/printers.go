@@ -769,6 +769,15 @@ func AddHandlers(h printers.PrintHandler) {
 	}
 	_ = h.TableHandler(podGroupColumnDefinitions, printPodGroup)
 	_ = h.TableHandler(podGroupColumnDefinitions, printPodGroupList)
+
+	podGroupSetColumnDefinitions := []metav1.TableColumnDefinition{
+		{Name: "Name", Type: "string", Format: "name", Description: metav1.ObjectMeta{}.SwaggerDoc()["name"]},
+		{Name: "Policy", Type: "string", Description: schedulingv1alpha2.PodGroupSetSpec{}.SwaggerDoc()["schedulingPolicy"]},
+		{Name: "Workload", Type: "string", Description: "Name of the referenced Workload object"},
+		{Name: "Age", Type: "string", Description: metav1.ObjectMeta{}.SwaggerDoc()["creationTimestamp"]},
+	}
+	_ = h.TableHandler(podGroupSetColumnDefinitions, printPodGroupSet)
+	_ = h.TableHandler(podGroupSetColumnDefinitions, printPodGroupSetList)
 }
 
 // Pass ports=nil for all ports.
@@ -3494,6 +3503,38 @@ func printPodGroupList(list *scheduling.PodGroupList, options printers.GenerateO
 	rows := make([]metav1.TableRow, 0, len(list.Items))
 	for i := range list.Items {
 		r, err := printPodGroup(&list.Items[i], options)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, r...)
+	}
+	return rows, nil
+}
+
+func printPodGroupSet(obj *scheduling.PodGroupSet, options printers.GenerateOptions) ([]metav1.TableRow, error) {
+	row := metav1.TableRow{
+		Object: runtime.RawExtension{Object: obj},
+	}
+
+	policy := "Basic"
+	if obj.Spec.SchedulingPolicy.SetGang != nil {
+		policy = "SetGang"
+	}
+
+	workload := "<none>"
+	if ref := obj.Spec.PodGroupSetTemplateRef; ref != nil {
+		workload = ref.Workload.WorkloadName
+	}
+
+	row.Cells = append(row.Cells, obj.Name, policy, workload, translateTimestampSince(obj.CreationTimestamp))
+
+	return []metav1.TableRow{row}, nil
+}
+
+func printPodGroupSetList(list *scheduling.PodGroupSetList, options printers.GenerateOptions) ([]metav1.TableRow, error) {
+	rows := make([]metav1.TableRow, 0, len(list.Items))
+	for i := range list.Items {
+		r, err := printPodGroupSet(&list.Items[i], options)
 		if err != nil {
 			return nil, err
 		}

@@ -37,6 +37,11 @@ spec:
     apiGroup: apiGroupValue
     kind: kindValue
     name: nameValue
+  podGroupSetTemplates:
+  - name: nameValue
+    schedulingPolicy:
+      basic: {}
+      setGang: {}
   podGroupTemplates:
   - disruptionMode: disruptionModeValue
     name: nameValue

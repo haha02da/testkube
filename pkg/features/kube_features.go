@@ -751,6 +751,12 @@ const (
 	// Enables controlling pod ranking on replicaset scale-down.
 	PodDeletionCost featuregate.Feature = "PodDeletionCost"
 
+	// owner: @tosi3k
+	// kep: https://kep.k8s.io/TBD
+	//
+	// Enables the PodGroupSet API.
+	PodGroupSet featuregate.Feature = "PodGroupSet"
+
 	// owner: @KevinTMtz
 	// kep: https://kep.k8s.io/5526
 	//
@@ -1763,6 +1769,12 @@ var defaultVersionedKubernetesFeatureGates = map[featuregate.Feature]featuregate
 		{Version: version.MustParse("1.22"), Default: true, PreRelease: featuregate.Beta},
 	},
 
+	PodGroupSet: {
+		// TODO: change to 1.37 when 1.36 is released. For now, it's set to 1.36 to
+		// alleviate the TestBootstrapClusterRolesWithFeatureGatesEnabled unit test.
+		{Version: version.MustParse("1.36"), Default: false, PreRelease: featuregate.Alpha},
+	},
+
 	PodLevelResourceManagers: {
 		{Version: version.MustParse("1.36"), Default: false, PreRelease: featuregate.Alpha},
 	},
@@ -2581,6 +2593,8 @@ var defaultKubernetesFeatureGateDependencies = map[featuregate.Feature][]feature
 	PodCertificateRequest: {AuthorizeNodeWithSelectors},
 
 	PodDeletionCost: {},
+
+	PodGroupSet: {GenericWorkload},
 
 	PodLevelResourceManagers: {PodLevelResources},
 

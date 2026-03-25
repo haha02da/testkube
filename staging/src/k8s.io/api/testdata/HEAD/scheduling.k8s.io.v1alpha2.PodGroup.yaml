@@ -34,6 +34,8 @@ metadata:
   uid: uidValue
 spec:
   disruptionMode: disruptionModeValue
+  parentRef:
+    name: nameValue
   podGroupTemplateRef:
     workload:
       podGroupTemplateName: podGroupTemplateNameValue

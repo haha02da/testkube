@@ -264,6 +264,7 @@ items:
     - scheduling.k8s.io
     resources:
     - podgroups
+    - podgroupsets
     - workloads
     verbs:
     - create
@@ -430,6 +431,8 @@ items:
     resources:
     - podgroups
     - podgroups/status
+    - podgroupsets
+    - podgroupsets/status
     - workloads
     verbs:
     - get
@@ -1001,6 +1004,7 @@ items:
     - scheduling.k8s.io
     resources:
     - podgroups
+    - podgroupsets
     verbs:
     - get
     - list
@@ -1009,6 +1013,7 @@ items:
     - scheduling.k8s.io
     resources:
     - podgroups/status
+    - podgroupsets/status
     verbs:
     - patch
     - update

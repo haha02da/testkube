@@ -1844,6 +1844,8 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		// Group=scheduling.k8s.io, Version=v1alpha2
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("GangSchedulingPolicy"):
 		return &applyconfigurationsschedulingv1alpha2.GangSchedulingPolicyApplyConfiguration{}
+	case schedulingv1alpha2.SchemeGroupVersion.WithKind("ParentReference"):
+		return &applyconfigurationsschedulingv1alpha2.ParentReferenceApplyConfiguration{}
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroup"):
 		return &applyconfigurationsschedulingv1alpha2.PodGroupApplyConfiguration{}
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupResourceClaim"):
@@ -1854,6 +1856,18 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &applyconfigurationsschedulingv1alpha2.PodGroupSchedulingConstraintsApplyConfiguration{}
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupSchedulingPolicy"):
 		return &applyconfigurationsschedulingv1alpha2.PodGroupSchedulingPolicyApplyConfiguration{}
+	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupSet"):
+		return &applyconfigurationsschedulingv1alpha2.PodGroupSetApplyConfiguration{}
+	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupSetSchedulingPolicy"):
+		return &applyconfigurationsschedulingv1alpha2.PodGroupSetSchedulingPolicyApplyConfiguration{}
+	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupSetSpec"):
+		return &applyconfigurationsschedulingv1alpha2.PodGroupSetSpecApplyConfiguration{}
+	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupSetStatus"):
+		return &applyconfigurationsschedulingv1alpha2.PodGroupSetStatusApplyConfiguration{}
+	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupSetTemplate"):
+		return &applyconfigurationsschedulingv1alpha2.PodGroupSetTemplateApplyConfiguration{}
+	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupSetTemplateReference"):
+		return &applyconfigurationsschedulingv1alpha2.PodGroupSetTemplateReferenceApplyConfiguration{}
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupSpec"):
 		return &applyconfigurationsschedulingv1alpha2.PodGroupSpecApplyConfiguration{}
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("PodGroupStatus"):
@@ -1868,6 +1882,8 @@ func ForKind(kind schema.GroupVersionKind) interface{} {
 		return &applyconfigurationsschedulingv1alpha2.TypedLocalObjectReferenceApplyConfiguration{}
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("Workload"):
 		return &applyconfigurationsschedulingv1alpha2.WorkloadApplyConfiguration{}
+	case schedulingv1alpha2.SchemeGroupVersion.WithKind("WorkloadPodGroupSetTemplateReference"):
+		return &applyconfigurationsschedulingv1alpha2.WorkloadPodGroupSetTemplateReferenceApplyConfiguration{}
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("WorkloadPodGroupTemplateReference"):
 		return &applyconfigurationsschedulingv1alpha2.WorkloadPodGroupTemplateReferenceApplyConfiguration{}
 	case schedulingv1alpha2.SchemeGroupVersion.WithKind("WorkloadSpec"):

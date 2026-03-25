@@ -32,6 +32,10 @@ func (c *FakeSchedulingV1alpha2) PodGroups(namespace string) v1alpha2.PodGroupIn
 	return newFakePodGroups(c, namespace)
 }
 
+func (c *FakeSchedulingV1alpha2) PodGroupSets(namespace string) v1alpha2.PodGroupSetInterface {
+	return newFakePodGroupSets(c, namespace)
+}
+
 func (c *FakeSchedulingV1alpha2) Workloads(namespace string) v1alpha2.WorkloadInterface {
 	return newFakeWorkloads(c, namespace)
 }

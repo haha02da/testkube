@@ -39,6 +39,7 @@ import (
 	schedulingapiv1alpha2 "k8s.io/kubernetes/pkg/apis/scheduling/v1alpha2"
 	"k8s.io/kubernetes/pkg/features"
 	podgroupstore "k8s.io/kubernetes/pkg/registry/scheduling/podgroup/storage"
+	podgroupsetstore "k8s.io/kubernetes/pkg/registry/scheduling/podgroupset/storage"
 	priorityclassstore "k8s.io/kubernetes/pkg/registry/scheduling/priorityclass/storage"
 	workloadstore "k8s.io/kubernetes/pkg/registry/scheduling/workload/storage"
 )
@@ -107,6 +108,19 @@ func (p RESTStorageProvider) v1alpha2Storage(apiResourceConfigSource serverstora
 			storage[resource+"/status"] = podGroupStatusStorage
 		} else {
 			klog.Warning("PodGroup storage is disabled because the GenericWorkload feature gate is disabled")
+		}
+	}
+
+	if resource := "podgroupsets"; apiResourceConfigSource.ResourceEnabled(schedulingapiv1alpha2.SchemeGroupVersion.WithResource(resource)) {
+		if utilfeature.DefaultFeatureGate.Enabled(features.PodGroupSet) {
+			podGroupSetStorage, podGroupSetStatusStorage, err := podgroupsetstore.NewREST(restOptionsGetter)
+			if err != nil {
+				return nil, err
+			}
+			storage[resource] = podGroupSetStorage
+			storage[resource+"/status"] = podGroupSetStatusStorage
+		} else {
+			klog.Warning("PodGroupSet storage is disabled because the PodGroupSet feature gate is disabled")
 		}
 	}
 

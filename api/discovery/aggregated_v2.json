@@ -1713,6 +1713,41 @@
               ]
             },
             {
+              "resource": "podgroupsets",
+              "responseKind": {
+                "group": "",
+                "kind": "PodGroupSet",
+                "version": ""
+              },
+              "scope": "Namespaced",
+              "singularResource": "podgroupset",
+              "subresources": [
+                {
+                  "responseKind": {
+                    "group": "",
+                    "kind": "PodGroupSet",
+                    "version": ""
+                  },
+                  "subresource": "status",
+                  "verbs": [
+                    "get",
+                    "patch",
+                    "update"
+                  ]
+                }
+              ],
+              "verbs": [
+                "create",
+                "delete",
+                "deletecollection",
+                "get",
+                "list",
+                "patch",
+                "update",
+                "watch"
+              ]
+            },
+            {
               "resource": "workloads",
               "responseKind": {
                 "group": "",

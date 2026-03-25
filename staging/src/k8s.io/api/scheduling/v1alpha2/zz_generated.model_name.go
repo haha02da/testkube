@@ -32,6 +32,11 @@ func (in GangSchedulingPolicy) OpenAPIModelName() string {
 }
 
 // OpenAPIModelName returns the OpenAPI model name for this type.
+func (in ParentReference) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.ParentReference"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
 func (in PodGroup) OpenAPIModelName() string {
 	return "io.k8s.api.scheduling.v1alpha2.PodGroup"
 }
@@ -62,6 +67,41 @@ func (in PodGroupSchedulingPolicy) OpenAPIModelName() string {
 }
 
 // OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodGroupSet) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.PodGroupSet"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodGroupSetList) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.PodGroupSetList"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodGroupSetSchedulingPolicy) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.PodGroupSetSchedulingPolicy"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodGroupSetSpec) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.PodGroupSetSpec"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodGroupSetStatus) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.PodGroupSetStatus"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodGroupSetTemplate) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.PodGroupSetTemplate"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in PodGroupSetTemplateReference) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.PodGroupSetTemplateReference"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
 func (in PodGroupSpec) OpenAPIModelName() string {
 	return "io.k8s.api.scheduling.v1alpha2.PodGroupSpec"
 }
@@ -82,6 +122,11 @@ func (in PodGroupTemplateReference) OpenAPIModelName() string {
 }
 
 // OpenAPIModelName returns the OpenAPI model name for this type.
+func (in SetGangSchedulingPolicy) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.SetGangSchedulingPolicy"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
 func (in TopologyConstraint) OpenAPIModelName() string {
 	return "io.k8s.api.scheduling.v1alpha2.TopologyConstraint"
 }
@@ -99,6 +144,11 @@ func (in Workload) OpenAPIModelName() string {
 // OpenAPIModelName returns the OpenAPI model name for this type.
 func (in WorkloadList) OpenAPIModelName() string {
 	return "io.k8s.api.scheduling.v1alpha2.WorkloadList"
+}
+
+// OpenAPIModelName returns the OpenAPI model name for this type.
+func (in WorkloadPodGroupSetTemplateReference) OpenAPIModelName() string {
+	return "io.k8s.api.scheduling.v1alpha2.WorkloadPodGroupSetTemplateReference"
 }
 
 // OpenAPIModelName returns the OpenAPI model name for this type.

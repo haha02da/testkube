@@ -48,6 +48,8 @@ func addKnownTypes(scheme *runtime.Scheme) error {
 	scheme.AddKnownTypes(SchemeGroupVersion,
 		&PodGroup{},
 		&PodGroupList{},
+		&PodGroupSet{},
+		&PodGroupSetList{},
 		&PriorityClass{},
 		&PriorityClassList{},
 		&Workload{},

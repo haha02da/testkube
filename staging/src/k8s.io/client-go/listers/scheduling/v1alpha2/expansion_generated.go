@@ -26,6 +26,14 @@ type PodGroupListerExpansion interface{}
 // PodGroupNamespaceLister.
 type PodGroupNamespaceListerExpansion interface{}
 
+// PodGroupSetListerExpansion allows custom methods to be added to
+// PodGroupSetLister.
+type PodGroupSetListerExpansion interface{}
+
+// PodGroupSetNamespaceListerExpansion allows custom methods to be added to
+// PodGroupSetNamespaceLister.
+type PodGroupSetNamespaceListerExpansion interface{}
+
 // WorkloadListerExpansion allows custom methods to be added to
 // WorkloadLister.
 type WorkloadListerExpansion interface{}

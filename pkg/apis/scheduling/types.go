@@ -130,6 +130,9 @@ type WorkloadList struct {
 // WorkloadMaxPodGroupTemplates is the maximum number of pod group templates per Workload.
 const WorkloadMaxPodGroupTemplates = 8
 
+// WorkloadMaxPodGroupSetTemplates is the maximum number of pod group set templates per Workload.
+const WorkloadMaxPodGroupSetTemplates = 8
+
 // WorkloadSpec defines the desired state of a Workload.
 type WorkloadSpec struct {
 	// ControllerRef is an optional reference to the controlling object, such as a
@@ -140,13 +143,22 @@ type WorkloadSpec struct {
 	// +optional
 	ControllerRef *TypedLocalObjectReference
 
-	// PodGroupTemplates is the list of templates that make up the Workload.
+	// PodGroupTemplates is the list of PodGroup templates that make up the Workload.
 	// The maximum number of templates is 8. This field is immutable.
 	//
 	// +required
 	// +listType=map
 	// +listMapKey=name
 	PodGroupTemplates []PodGroupTemplate
+
+	// PodGroupSetTemplates is the list of PodGroupSet templates that make up the Workload.
+	// The maximum number of templates is 8. This field is immutable.
+	//
+	// +featureGate=PodGroupSet
+	// +optional
+	// +listType=map
+	// +listMapKey=name
+	PodGroupSetTemplates []PodGroupSetTemplate
 }
 
 // TypedLocalObjectReference allows to reference typed object inside the same namespace.
@@ -456,6 +468,14 @@ type PodGroupSpec struct {
 	// +featureGate=WorkloadAwarePreemption
 	// +optional
 	Priority *int32
+
+	// ParentRef references the parent pod group set of this pod group.
+	// If it's nil, then this pod group is a root of a workload's hierarchy.
+	// This field is used only when the PodGroupSet feature gate is enabled.
+	//
+	// +featureGate=PodGroupSet
+	// +optional
+	ParentRef *ParentReference
 }
 
 // PodGroupStatus represents information about the status of a pod group.
@@ -579,4 +599,152 @@ type TopologyConstraint struct {
 	//
 	// +required
 	Key string
+}
+
+// ParentReference references the parent object of a PodGroup or a PodGroupSet
+// in the same namespace.
+// In all cases, the parent object is a PodGroupSet.
+type ParentReference struct {
+	// Name specifies the name of the parent PodGroupSet.
+	//
+	// +required
+	Name string
+}
+
+// PodGroupSetTemplate represents a template for a PodGroupSet with a scheduling policy.
+type PodGroupSetTemplate struct {
+	// Name is a unique identifier for the PodGroupSetTemplate within the Workload.
+	// It must be a DNS label. This field is immutable.
+	//
+	// +required
+	Name string
+
+	// SchedulingPolicy defines the scheduling policy for this PodGroupSetTemplate.
+	//
+	// +required
+	SchedulingPolicy PodGroupSetSchedulingPolicy
+}
+
+// +genclient
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+// +k8s:supportsSubresource="/status"
+
+// PodGroupSet represents a runtime instance of pod groups grouped together.
+// PodGroupSets are created by workload controllers (Job, LWS, JobSet, etc...) from
+// Workload.podGroupSetTemplates.
+// PodGroupSet API enablement is toggled by the PodGroupSet feature gate.
+type PodGroupSet struct {
+	metav1.TypeMeta
+
+	// Standard object's metadata.
+	// More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+	//
+	// +optional
+	metav1.ObjectMeta
+
+	// Spec defines the desired state of the PodGroupSet.
+	//
+	// +required
+	Spec PodGroupSetSpec
+
+	// Status represents the current observed state of the PodGroupSet.
+	//
+	// +optional
+	Status PodGroupSetStatus
+}
+
+// +k8s:deepcopy-gen:interfaces=k8s.io/apimachinery/pkg/runtime.Object
+
+// PodGroupSetList contains a list of PodGroupSet resources.
+type PodGroupSetList struct {
+	metav1.TypeMeta
+
+	// Standard list metadata.
+	//
+	// +optional
+	metav1.ListMeta
+
+	// Items is the list of PodGroupSets.
+	Items []PodGroupSet
+}
+
+type PodGroupSetSpec struct {
+	// ParentRef references the parent pod group set of this pod group set.
+	// If it's nil, then this pod group set is a root of a workload's hierarchy.
+	// This field is immutable.
+	//
+	// +optional
+	ParentRef *ParentReference
+
+	// PodGroupSetTemplateRef references an optional PodGroupSet template within other object
+	// (e.g. Workload) that was used to create the PodGroupSet. This field is immutable.
+	//
+	// +optional
+	PodGroupSetTemplateRef *PodGroupSetTemplateReference
+
+	// SchedulingPolicy defines the scheduling policy for this instance of the PodGroupSet.
+	// Controllers are expected to fill this field by copying it from a PodGroupSetTemplate.
+	// This field is immutable.
+	//
+	// +required
+	SchedulingPolicy PodGroupSetSchedulingPolicy
+}
+
+// PodGroupSetSchedulingPolicy defines the scheduling configuration for a PodGroupSet.
+// Exactly one policy must be set.
+// +union
+type PodGroupSetSchedulingPolicy struct {
+	// Basic specifies that the pods in this group should be scheduled using
+	// standard Kubernetes scheduling behavior.
+	//
+	// +optional
+	Basic *BasicSchedulingPolicy
+
+	// SetGang specifies that the pods in this group should be scheduled using
+	// all-or-nothing semantics.
+	//
+	// +optional
+	SetGang *SetGangSchedulingPolicy
+}
+
+// SetGangSchedulingPolicy defines the parameters for gang scheduling.
+type SetGangSchedulingPolicy struct {
+	// Intentionally empty in this exploration.
+	// Its presence indicates "Wait for all children" semantics.
+}
+
+// PodGroupSetTemplateReference references a PodGroupSet template defined in some object (e.g. Workload).
+// Exactly one reference must be set.
+// +union
+type PodGroupSetTemplateReference struct {
+	// Workload references the PodGroupSetTemplate within the Workload object that was used to create
+	// the PodGroupSet.
+	//
+	// +optional
+	Workload *WorkloadPodGroupSetTemplateReference
+}
+
+// WorkloadPodGroupSetTemplateReference references the PodGroupSetTemplate within the Workload object.
+type WorkloadPodGroupSetTemplateReference struct {
+	// WorkloadName defines the name of the Workload object.
+	//
+	// +required
+	WorkloadName string
+
+	// PodGroupSetTemplateName defines the PodGroupSetTemplate name within the Workload object.
+	//
+	// +required
+	PodGroupSetTemplateName string
+}
+
+// PodGroupSetStatus represents information about the status of a pod group set.
+type PodGroupSetStatus struct {
+	// Conditions represent the latest observations of the PodGroupSet's state.
+	//
+	// +optional
+	// +patchMergeKey=type
+	// +patchStrategy=merge
+	// +listType=map
+	// +listMapKey=type
+	Conditions []metav1.Condition
 }
