@@ -40,7 +40,6 @@ import (
 	runtimeapi "k8s.io/cri-api/pkg/apis/runtime/v1"
 	kubeletdevicepluginv1beta1 "k8s.io/kubelet/pkg/apis/deviceplugin/v1beta1"
 	admissionapi "k8s.io/pod-security-admission/api"
-	"k8s.io/utils/ptr"
 
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -788,161 +787,172 @@ func testDevicePlugin(f *framework.Framework, pluginSockDir string) {
 	})
 }
 
+// setupSampleDevicePluginWithRegistrationControl creates the sample device plugin pod with
+// manual registration control, triggers registration, and waits for the resource to become
+// available. Returns the device plugin pod for use in the test body and cleanup.
+func setupSampleDevicePluginWithRegistrationControl(ctx context.Context, f *framework.Framework) *v1.Pod {
+	ginkgo.By("Wait for node to be ready")
+	gomega.Eventually(ctx, e2enode.TotalReady).
+		WithArguments(f.ClientSet).
+		WithTimeout(time.Minute).
+		Should(gomega.BeEquivalentTo(1))
+
+	// Before we run the device plugin test, we need to ensure
+	// that the cluster is in a clean state and there are no
+	// pods running on this node.
+	// This is done in a gomega.Eventually with retries since a prior test in a different test suite could've run and the deletion of it's resources may still be in progress.
+	// xref: https://issue.k8s.io/115381
+	gomega.Eventually(ctx, func(ctx context.Context) error {
+		v1PodResources, err := getV1NodeDevices(ctx)
+		if err != nil {
+			return fmt.Errorf("failed to get node local podresources by accessing the (v1) podresources API endpoint: %w", err)
+		}
+
+		if len(v1PodResources.PodResources) > 0 {
+			return fmt.Errorf("expected v1 pod resources to be empty, but got non-empty resources: %+v", v1PodResources.PodResources)
+		}
+		return nil
+	}, f.Timeouts.SystemDaemonsetStartup, f.Timeouts.Poll).Should(gomega.Succeed())
+
+	ginkgo.By("Setting up the directory for controlling registration")
+	triggerPathDir := filepath.Join(devicePluginDir, "sample")
+	if _, err := os.Stat(triggerPathDir); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			if err := os.Mkdir(triggerPathDir, os.ModePerm); err != nil {
+				framework.Fail(fmt.Sprintf("registration control directory %q creation failed: %v ", triggerPathDir, err))
+			}
+			framework.Logf("registration control directory created successfully")
+		} else {
+			framework.Fail(fmt.Sprintf("unexpected error checking %q: %v", triggerPathDir, err))
+		}
+	} else {
+		framework.Logf("registration control directory %q already present", triggerPathDir)
+	}
+
+	ginkgo.By("Setting up the file trigger for controlling registration")
+	triggerPathFile := filepath.Join(triggerPathDir, "registration")
+	if _, err := os.Stat(triggerPathFile); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			if _, err = os.Create(triggerPathFile); err != nil {
+				framework.Fail(fmt.Sprintf("registration control file %q creation failed: %v", triggerPathFile, err))
+			}
+			framework.Logf("registration control file created successfully")
+		} else {
+			framework.Fail(fmt.Sprintf("unexpected error creating %q: %v", triggerPathFile, err))
+		}
+	} else {
+		framework.Logf("registration control file %q already present", triggerPathFile)
+	}
+
+	ginkgo.By("Scheduling a sample device plugin pod")
+	data, err := e2etestfiles.Read(e2enode.SampleDevicePluginControlRegistrationDSYAML)
+	if err != nil {
+		framework.Fail(fmt.Sprintf("error reading test data %q: %v", e2enode.SampleDevicePluginControlRegistrationDSYAML, err))
+	}
+	ds := readDaemonSetV1OrDie(data)
+
+	dp := &v1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: e2enode.SampleDevicePluginName,
+		},
+		Spec: ds.Spec.Template.Spec,
+	}
+
+	devicePluginPod := e2epod.NewPodClient(f).CreateSync(ctx, dp)
+
+	framework.Logf("Waiting for device plugin pod to be Running")
+	err = e2epod.WaitForPodCondition(ctx, f.ClientSet, devicePluginPod.Namespace, devicePluginPod.Name, "Ready", 2*time.Minute, testutils.PodRunningReady)
+	if err != nil {
+		framework.Logf("Sample Device Pod %v took too long to enter running/ready: %v", dp.Name, err)
+	}
+	framework.ExpectNoError(err, "WaitForPodCondition() failed err: %v", err)
+
+	go func() {
+		// Since autoregistration is disabled for the device plugin (as REGISTER_CONTROL_FILE
+		// environment variable is specified), device plugin registration needs to be triggerred
+		// manually.
+		// This is done by deleting the control file at the following path:
+		// `/var/lib/kubelet/device-plugins/sample/registration`.
+
+		defer ginkgo.GinkgoRecover()
+		framework.Logf("Deleting the control file: %q to trigger registration", triggerPathFile)
+		err := os.Remove(triggerPathFile)
+		framework.ExpectNoError(err)
+	}()
+
+	ginkgo.By("Waiting for devices to become available on the local node")
+	gomega.Eventually(ctx, func(ctx context.Context) bool {
+		node, ready := getLocalTestNode(ctx, f)
+		return ready && e2enode.CountSampleDeviceCapacity(node) > 0
+	}, 5*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected devices to be available on the local node"))
+	framework.Logf("Successfully created device plugin pod")
+
+	ginkgo.By(fmt.Sprintf("Waiting for the resource exported by the sample device plugin to become available on the local node (instances: %d)", e2enode.SampleDevsAmount))
+	gomega.Eventually(ctx, func(ctx context.Context) bool {
+		node, ready := getLocalTestNode(ctx, f)
+		return ready &&
+			e2enode.CountSampleDeviceCapacity(node) == e2enode.SampleDevsAmount &&
+			e2enode.CountSampleDeviceAllocatable(node) == e2enode.SampleDevsAmount
+	}, 2*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected resource exported by the sample device plugin to be available on local node"))
+
+	return devicePluginPod
+}
+
+// teardownSampleDevicePluginWithRegistrationControl deletes the device plugin pod and any
+// test pods, removes the registration control directory, and waits for the resource to
+// become unavailable.
+func teardownSampleDevicePluginWithRegistrationControl(ctx context.Context, f *framework.Framework, devicePluginPod *v1.Pod) {
+	ginkgo.By("Deleting the device plugin pod")
+	e2epod.NewPodClient(f).DeleteSync(ctx, devicePluginPod.Name, metav1.DeleteOptions{}, f.Timeouts.PodDelete)
+
+	ginkgo.By("Deleting any Pods created by the test")
+	l, err := e2epod.NewPodClient(f).List(ctx, metav1.ListOptions{})
+	framework.ExpectNoError(err)
+	for _, p := range l.Items {
+		if p.Namespace != f.Namespace.Name {
+			continue
+		}
+
+		ginkgo.By("Removing the finalizer from the pod in case it was used")
+		e2epod.NewPodClient(f).RemoveFinalizer(context.TODO(), p.Name, testFinalizer)
+
+		framework.Logf("Deleting pod: %s", p.Name)
+		e2epod.NewPodClient(f).DeleteSync(ctx, p.Name, metav1.DeleteOptions{}, f.Timeouts.PodDelete)
+	}
+
+	triggerPathDir := filepath.Join(devicePluginDir, "sample")
+	err = os.Remove(triggerPathDir)
+	framework.ExpectNoError(err)
+
+	ginkgo.By("Waiting for devices to become unavailable on the local node")
+	gomega.Eventually(ctx, func(ctx context.Context) bool {
+		node, ready := getLocalTestNode(ctx, f)
+		return ready && e2enode.CountSampleDeviceCapacity(node) <= 0
+	}, 5*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected devices to be unavailable on local node"))
+
+	ginkgo.By("devices now unavailable on the local node")
+}
+
 func testDevicePluginNodeReboot(f *framework.Framework, pluginSockDir string) {
 	f.Context("DevicePlugin", f.WithSerial(), f.WithDisruptive(), func() {
 		var devicePluginPod *v1.Pod
-		var v1PodResources *kubeletpodresourcesv1.ListPodResourcesResponse
-		var triggerPathFile, triggerPathDir string
-		var err error
 
 		ginkgo.BeforeEach(func(ctx context.Context) {
-			ginkgo.By("Wait for node to be ready")
-			gomega.Eventually(ctx, e2enode.TotalReady).
-				WithArguments(f.ClientSet).
-				WithTimeout(time.Minute).
-				Should(gomega.BeEquivalentTo(1))
-
-			// Before we run the device plugin test, we need to ensure
-			// that the cluster is in a clean state and there are no
-			// pods running on this node.
-			// This is done in a gomega.Eventually with retries since a prior test in a different test suite could've run and the deletion of it's resources may still be in progress.
-			// xref: https://issue.k8s.io/115381
-			gomega.Eventually(ctx, func(ctx context.Context) error {
-				v1PodResources, err = getV1NodeDevices(ctx)
-				if err != nil {
-					return fmt.Errorf("failed to get node local podresources by accessing the (v1) podresources API endpoint: %v", err)
-				}
-
-				if len(v1PodResources.PodResources) > 0 {
-					return fmt.Errorf("expected v1 pod resources to be empty, but got non-empty resources: %+v", v1PodResources.PodResources)
-				}
-				return nil
-			}, f.Timeouts.SystemDaemonsetStartup, f.Timeouts.Poll).Should(gomega.Succeed())
-
-			ginkgo.By("Setting up the directory for controlling registration")
-			triggerPathDir = filepath.Join(devicePluginDir, "sample")
-			if _, err := os.Stat(triggerPathDir); err != nil {
-				if errors.Is(err, os.ErrNotExist) {
-					if err := os.Mkdir(triggerPathDir, os.ModePerm); err != nil {
-						framework.Fail(fmt.Sprintf("registration control directory %q creation failed: %v ", triggerPathDir, err))
-					}
-					framework.Logf("registration control directory created successfully")
-				} else {
-					framework.Fail(fmt.Sprintf("unexpected error checking %q: %v", triggerPathDir, err))
-				}
-			} else {
-				framework.Logf("registration control directory %q already present", triggerPathDir)
-			}
-
-			ginkgo.By("Setting up the file trigger for controlling registration")
-			triggerPathFile = filepath.Join(triggerPathDir, "registration")
-			if _, err := os.Stat(triggerPathFile); err != nil {
-				if errors.Is(err, os.ErrNotExist) {
-					if _, err = os.Create(triggerPathFile); err != nil {
-						framework.Fail(fmt.Sprintf("registration control file %q creation failed: %v", triggerPathFile, err))
-					}
-					framework.Logf("registration control file created successfully")
-				} else {
-					framework.Fail(fmt.Sprintf("unexpected error creating %q: %v", triggerPathFile, err))
-				}
-			} else {
-				framework.Logf("registration control file %q already present", triggerPathFile)
-			}
-
-			ginkgo.By("Scheduling a sample device plugin pod")
-			data, err := e2etestfiles.Read(e2enode.SampleDevicePluginControlRegistrationDSYAML)
-			if err != nil {
-				framework.Fail(fmt.Sprintf("error reading test data %q: %v", e2enode.SampleDevicePluginControlRegistrationDSYAML, err))
-			}
-			ds := readDaemonSetV1OrDie(data)
-
-			dp := &v1.Pod{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: e2enode.SampleDevicePluginName,
-				},
-				Spec: ds.Spec.Template.Spec,
-			}
-
-			devicePluginPod = e2epod.NewPodClient(f).CreateSync(ctx, dp)
-
-			framework.Logf("Waiting for device plugin pod to be Running")
-			err = e2epod.WaitForPodCondition(ctx, f.ClientSet, devicePluginPod.Namespace, devicePluginPod.Name, "Ready", 2*time.Minute, testutils.PodRunningReady)
-			if err != nil {
-				framework.Logf("Sample Device Pod %v took too long to enter running/ready: %v", dp.Name, err)
-			}
-			framework.ExpectNoError(err, "WaitForPodCondition() failed err: %v", err)
-
-			go func() {
-				// Since autoregistration is disabled for the device plugin (as REGISTER_CONTROL_FILE
-				// environment variable is specified), device plugin registration needs to be triggerred
-				// manually.
-				// This is done by deleting the control file at the following path:
-				// `/var/lib/kubelet/device-plugins/sample/registration`.
-
-				defer ginkgo.GinkgoRecover()
-				framework.Logf("Deleting the control file: %q to trigger registration", triggerPathFile)
-				err := os.Remove(triggerPathFile)
-				framework.ExpectNoError(err)
-			}()
-
-			ginkgo.By("Waiting for devices to become available on the local node")
-			gomega.Eventually(ctx, func(ctx context.Context) bool {
-				node, ready := getLocalTestNode(ctx, f)
-				return ready && e2enode.CountSampleDeviceCapacity(node) > 0
-			}, 5*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected devices to be available on the local node"))
-			framework.Logf("Successfully created device plugin pod")
-
-			ginkgo.By(fmt.Sprintf("Waiting for the resource exported by the sample device plugin to become available on the local node (instances: %d)", e2enode.SampleDevsAmount))
-			gomega.Eventually(ctx, func(ctx context.Context) bool {
-				node, ready := getLocalTestNode(ctx, f)
-				return ready &&
-					e2enode.CountSampleDeviceCapacity(node) == e2enode.SampleDevsAmount &&
-					e2enode.CountSampleDeviceAllocatable(node) == e2enode.SampleDevsAmount
-			}, 2*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected resource exported by the sample device plugin to be available on local node"))
+			devicePluginPod = setupSampleDevicePluginWithRegistrationControl(ctx, f)
 		})
 
 		ginkgo.AfterEach(func(ctx context.Context) {
-			ginkgo.By("Deleting the device plugin pod")
-			e2epod.NewPodClient(f).DeleteSync(ctx, devicePluginPod.Name, metav1.DeleteOptions{}, f.Timeouts.PodDelete)
-
-			ginkgo.By("Deleting any Pods created by the test")
-			l, err := e2epod.NewPodClient(f).List(ctx, metav1.ListOptions{})
-			framework.ExpectNoError(err)
-			for _, p := range l.Items {
-				if p.Namespace != f.Namespace.Name {
-					continue
-				}
-
-				ginkgo.By("Removing the finalizer from the pod in case it was used")
-				e2epod.NewPodClient(f).RemoveFinalizer(context.TODO(), p.Name, testFinalizer)
-
-				framework.Logf("Deleting pod: %s", p.Name)
-				e2epod.NewPodClient(f).DeleteSync(ctx, p.Name, metav1.DeleteOptions{}, f.Timeouts.PodDelete)
-			}
-
-			err = os.Remove(triggerPathDir)
-			framework.ExpectNoError(err)
-
-			ginkgo.By("Waiting for devices to become unavailable on the local node")
-			gomega.Eventually(ctx, func(ctx context.Context) bool {
-				node, ready := getLocalTestNode(ctx, f)
-				return ready && e2enode.CountSampleDeviceCapacity(node) <= 0
-			}, 5*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected devices to be unavailable on local node"))
-
-			ginkgo.By("devices now unavailable on the local node")
+			teardownSampleDevicePluginWithRegistrationControl(ctx, f, devicePluginPod)
 		})
 
-		// simulate node reboot scenario by removing pods using CRI before kubelet is started. In addition to that,
-		// intentionally a scenario is created where after node reboot, application pods requesting devices appear before the device plugin pod
-		// exposing those devices as resource has restarted. The expected behavior is that the application pod fails at admission time.
-		framework.It("Does not keep device plugin assignments across node reboots if fails admission (no pod restart, no device plugin re-registration)", func(ctx context.Context) {
+		// Simulate node reboot by removing all sandboxes via CRI before restarting kubelet.
+		// The device plugin uses manual registration and is not re-triggered, so it never
+		// re-registers. Admission now passes on the checkpoint's allocation; container start
+		// defers at GetDeviceRunContainerOptions until the plugin reports — so the pod stays
+		// in ContainerCreating rather than going to Phase=Failed.
+		framework.It("Defers container start after node reboot when device plugin has not re-registered", func(ctx context.Context) {
 			podRECMD := fmt.Sprintf("devs=$(ls /tmp/ | egrep '^Dev-[0-9]+$') && echo stub devices: $devs && sleep %s", sleepIntervalForever)
 			testPod := makeBusyboxPod(e2enode.SampleDeviceResourceName, podRECMD)
-			// Set a short termination grace period to speed up the test.
-			// After kubelet restart, this pod will fail admission and need to be terminated.
-			// The default 30s grace period causes the test to timeout waiting for the pod
-			// to be filtered from the active pods list.
-			testPod.Spec.TerminationGracePeriodSeconds = ptr.To(int64(1))
 			pod1 := e2epod.NewPodClient(f).CreateSync(ctx, testPod)
 			deviceIDRE := "stub devices: (Dev-[0-9]+)"
 			devID1, err := parseLog(ctx, f, pod1.Name, pod1.Name, deviceIDRE)
@@ -975,35 +985,24 @@ func testDevicePluginNodeReboot(f *framework.Framework, pluginSockDir string) {
 			ginkgo.By("Wait for node to be ready again")
 			e2enode.WaitForAllNodesSchedulable(ctx, f.ClientSet, 5*time.Minute)
 
-			ginkgo.By("Waiting for the pod to fail with admission error as device plugin hasn't re-registered yet")
-			gomega.Eventually(ctx, getPod).
+			ginkgo.By("Waiting for the pod to be deferred waiting for the device plugin to report")
+			gomega.Eventually(ctx, getPodByName).
 				WithArguments(f, pod1.Name).
 				WithTimeout(time.Minute).
-				Should(HaveFailedWithAdmissionError(),
-					"the pod succeeded to start, when it should fail with the admission error")
+				Should(BeDeferredWaitingForDevicePlugin(),
+					"the pod should be stuck in ContainerCreating with the device-plugin defer message while the plugin has not re-registered")
 
-			// crosscheck from the device assignment is preserved and stable from perspective of the kubelet.
-			// note we don't check again the logs of the container: the check is done at startup, the container
-			// never restarted (runs "forever" from this test timescale perspective) hence re-doing this check
-			// is useless.
-			ginkgo.By("Verifying the device assignment after kubelet restart using podresources API")
-
-			// if we got this far, podresources API will now report only the sample device plugin pod,
-			// because pods that failed admission are no longer reported in the list
-			// (see https://github.com/kubernetes/kubernetes/pull/132028).
-			// Hence, we verify that our test pod is NOT present in the podresources response.
-
-			// We need to poll because there's a delay between the pod failing admission and being
-			// removed from the podresources list.
-			gomega.Eventually(ctx, func(ctx context.Context) bool {
+			ginkgo.By("Verifying the checkpoint allocation is still reported via the podresources API")
+			// Admission passed on the checkpoint's word, so the pod keeps its allocation.
+			// The podresources API should still report it.
+			gomega.Eventually(ctx, func(ctx context.Context) error {
 				v1PodResources, err := getV1NodeDevices(ctx)
 				if err != nil {
-					framework.Logf("Failed to get node devices: %v, will retry", err)
-					return true // Return true to continue polling on error
+					return fmt.Errorf("failed to get node devices: %w", err)
 				}
-				_, found := checkPodResourcesAssignment(v1PodResources, pod1.Namespace, pod1.Name, pod1.Spec.Containers[0].Name, e2enode.SampleDeviceResourceName, []string{})
-				return found
-			}, 30*time.Second, framework.Poll).Should(gomega.BeFalseBecause("%s/%s/%s failed admission, so it must not appear in podresources list", pod1.Namespace, pod1.Name, pod1.Spec.Containers[0].Name))
+				matchErr, _ := checkPodResourcesAssignment(v1PodResources, pod1.Namespace, pod1.Name, pod1.Spec.Containers[0].Name, e2enode.SampleDeviceResourceName, []string{devID1})
+				return matchErr
+			}, time.Minute, framework.Poll).Should(gomega.Succeed(), "pod passed admission on its checkpoint allocation, so it should appear in podresources with the original device")
 		})
 	})
 }
