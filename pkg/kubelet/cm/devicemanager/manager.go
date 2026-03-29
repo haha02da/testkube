@@ -983,12 +983,16 @@ func (m *ManagerImpl) GetDeviceRunContainerOptions(ctx context.Context, pod *v1.
 		// change across reboot (hardware swap, firmware UUID refresh, PCI re-enumeration),
 		// leaving the checkpoint's stored allocResp pointing at mounts for devices that no
 		// longer exist. Now that the plugin has reported and healthyDevices is authoritative,
-		// verify the allocation is still valid before handing it to the runtime.
+		// verify the allocation is still valid. If not, clear the stale entry and re-allocate
+		// from the current healthy set.
 		m.mutex.Lock()
 		checkpointDevs := m.podDevices.containerDevices(podUID, contName, resource)
 		if checkpointDevs != nil && !m.healthyDevices[resource].IsSuperset(checkpointDevs) {
+			logger.V(2).Info("Checkpointed devices no longer healthy; clearing stale allocation", "resourceName", resource, "pod", klog.KObj(pod), "staleDevices", sets.List(checkpointDevs))
+			m.podDevices.delete([]string{podUID})
+			needsReAllocate = true
 			m.mutex.Unlock()
-			return nil, fmt.Errorf("previously allocated devices for %s are no longer healthy; cannot start container with stale checkpoint assignment", resource)
+			continue
 		}
 		m.mutex.Unlock()
 		err := m.callPreStartContainerIfNeeded(ctx, podUID, contName, resource)

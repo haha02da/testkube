@@ -1388,6 +1388,47 @@ func TestGetDeviceRunContainerOptions(t *testing.T) {
 	as.Nil(runContainerOpts)
 }
 
+// TestGetDeviceRunContainerOptionsReallocatesOnDeviceIDDrift covers the case where the
+// checkpoint holds an allocation whose device IDs are no longer in the plugin's healthy
+// set. GetDeviceRunContainerOptions must clear the stale entry and re-allocate from the
+// current healthy set.
+func TestGetDeviceRunContainerOptionsReallocatesOnDeviceIDDrift(t *testing.T) {
+	tCtx := ktesting.Init(t)
+	as := require.New(t)
+
+	const resourceName = "domain1.com/resource1"
+	res := TestResource{
+		resourceName:     resourceName,
+		resourceQuantity: *resource.NewQuantity(int64(2), resource.DecimalSI),
+		devs:             checkpoint.DevicesPerNUMA{0: []string{"dev1", "dev2"}},
+		topology:         true,
+	}
+
+	podsStub := activePodsStub{activePods: []*v1.Pod{}}
+	testManager, err := getTestManager(t.TempDir(), podsStub.getActivePods, []TestResource{res})
+	as.NoError(err)
+
+	pod := makePod(v1.ResourceList{v1.ResourceName(resourceName): res.resourceQuantity})
+	podsStub.updateActivePods([]*v1.Pod{pod})
+
+	// Initial allocation: checkpoint now holds {dev1, dev2}.
+	as.NoError(testManager.Allocate(pod, &pod.Spec.Containers[0]))
+
+	// Simulate device ID drift: the plugin now reports a disjoint healthy set.
+	testManager.mutex.Lock()
+	testManager.healthyDevices[resourceName] = sets.New("dev5", "dev6")
+	testManager.allDevices[resourceName] = makeDevice(checkpoint.DevicesPerNUMA{0: []string{"dev5", "dev6"}}, res.topology)
+	testManager.mutex.Unlock()
+
+	// GetDeviceRunContainerOptions must detect the mismatch, clear the stale entry,
+	// and re-allocate from the current healthy set.
+	_, err = testManager.GetDeviceRunContainerOptions(tCtx, pod, &pod.Spec.Containers[0])
+	as.NoError(err, "GetDeviceRunContainerOptions should recover from stale checkpoint by re-allocating")
+
+	after := testManager.podDevices.containerDevices(string(pod.UID), pod.Spec.Containers[0].Name, resourceName)
+	as.True(after.Equal(sets.New("dev5", "dev6")), "expected re-allocation to {dev5, dev6}, got %v", sets.List(after))
+}
+
 func TestInitContainerDeviceAllocation(t *testing.T) {
 	// Requesting to create a pod that requests resourceName1 in init containers and normal containers
 	// should succeed with devices allocated to init containers reallocated to normal containers.
