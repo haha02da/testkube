@@ -989,10 +989,11 @@ func (m *ManagerImpl) GetDeviceRunContainerOptions(ctx context.Context, pod *v1.
 		checkpointDevs := m.podDevices.containerDevices(podUID, contName, resource)
 		if checkpointDevs != nil && !m.healthyDevices[resource].IsSuperset(checkpointDevs) {
 			logger.V(2).Info("Checkpointed devices no longer healthy; clearing stale allocation", "resourceName", resource, "pod", klog.KObj(pod), "staleDevices", sets.List(checkpointDevs))
-			m.podDevices.delete([]string{podUID})
+			// Container-scoped clear to match Allocate's scope; break so Allocate handles the remaining resources (continue would PreStart on nil).
+			m.podDevices.deleteContainer(podUID, contName)
 			needsReAllocate = true
 			m.mutex.Unlock()
-			continue
+			break
 		}
 		m.mutex.Unlock()
 		err := m.callPreStartContainerIfNeeded(ctx, podUID, contName, resource)

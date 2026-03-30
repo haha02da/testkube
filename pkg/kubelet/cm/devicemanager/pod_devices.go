@@ -96,6 +96,15 @@ func (pdev *podDevices) delete(pods []string) {
 	}
 }
 
+// deleteContainer removes one container's entry, leaving siblings intact.
+// The clear must match the re-allocation scope (Allocate is per-container);
+// a pod-scoped delete would orphan running siblings' device bookkeeping.
+func (pdev *podDevices) deleteContainer(podUID, contName string) {
+	pdev.Lock()
+	defer pdev.Unlock()
+	delete(pdev.devs[podUID], contName)
+}
+
 // Returns list of device Ids allocated to the given pod for the given resource.
 // Returns nil if we don't have cached state for the given <podUID, resource>.
 func (pdev *podDevices) podDevices(podUID, resource string) sets.Set[string] {

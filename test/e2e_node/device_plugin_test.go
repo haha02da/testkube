@@ -942,6 +942,9 @@ func testDevicePluginNodeReboot(f *framework.Framework, pluginSockDir string) {
 		})
 
 		ginkgo.AfterEach(func(ctx context.Context) {
+			if devicePluginPod == nil {
+				return
+			}
 			teardownSampleDevicePluginWithRegistrationControl(ctx, f, devicePluginPod)
 		})
 

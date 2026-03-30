@@ -1429,6 +1429,121 @@ func TestGetDeviceRunContainerOptionsReallocatesOnDeviceIDDrift(t *testing.T) {
 	as.True(after.Equal(sets.New("dev5", "dev6")), "expected re-allocation to {dev5, dev6}, got %v", sets.List(after))
 }
 
+// TestGetDeviceRunContainerOptionsDriftPreservesOtherContainers covers REGRESSION-1
+// from the #137919 node-reboot deep-dive: a multi-container pod where one container's
+// resource drifts and another's does not. The drift-recovery path must not wipe the
+// non-drifted container's allocation from podDevices — doing so would leave a running
+// container's device untracked in allocatedDevices, exposing it to double-allocation.
+func TestGetDeviceRunContainerOptionsDriftPreservesOtherContainers(t *testing.T) {
+	tCtx := ktesting.Init(t)
+	as := require.New(t)
+
+	const resA = "domain1.com/resource1" // will NOT drift
+	const resB = "domain2.com/resource2" // will drift
+	testResources := []TestResource{
+		{resourceName: resA, resourceQuantity: *resource.NewQuantity(2, resource.DecimalSI), devs: checkpoint.DevicesPerNUMA{0: []string{"dev1", "dev2"}}, topology: true},
+		{resourceName: resB, resourceQuantity: *resource.NewQuantity(1, resource.DecimalSI), devs: checkpoint.DevicesPerNUMA{0: []string{"dev3", "dev4"}}, topology: false},
+	}
+
+	podsStub := activePodsStub{activePods: []*v1.Pod{}}
+	testManager, err := getTestManager(t.TempDir(), podsStub.getActivePods, testResources)
+	as.NoError(err)
+
+	// Two containers: containerA holds resA (stable), containerB holds resB (will drift).
+	pod := &v1.Pod{
+		ObjectMeta: metav1.ObjectMeta{UID: uuid.NewUUID()},
+		Spec: v1.PodSpec{
+			Containers: []v1.Container{
+				{Name: "container-a", Resources: v1.ResourceRequirements{Limits: v1.ResourceList{v1.ResourceName(resA): *resource.NewQuantity(2, resource.DecimalSI)}}},
+				{Name: "container-b", Resources: v1.ResourceRequirements{Limits: v1.ResourceList{v1.ResourceName(resB): *resource.NewQuantity(1, resource.DecimalSI)}}},
+			},
+		},
+	}
+	podsStub.updateActivePods([]*v1.Pod{pod})
+	podUID := string(pod.UID)
+
+	// Allocate both containers. Checkpoint now holds container-a → resA{dev1,dev2}, container-b → resB{one of dev3,dev4}.
+	as.NoError(testManager.Allocate(pod, &pod.Spec.Containers[0]))
+	as.NoError(testManager.Allocate(pod, &pod.Spec.Containers[1]))
+
+	// Container-A starts successfully (Gate2 passes — resA did not drift).
+	_, err = testManager.GetDeviceRunContainerOptions(tCtx, pod, &pod.Spec.Containers[0])
+	as.NoError(err)
+	allocA := testManager.podDevices.containerDevices(podUID, "container-a", resA)
+	as.NotNil(allocA, "container-a should have an allocation after start")
+
+	// Drift resB: plugin now reports a disjoint set.
+	testManager.mutex.Lock()
+	testManager.healthyDevices[resB] = sets.New("dev7", "dev8")
+	testManager.allDevices[resB] = makeDevice(checkpoint.DevicesPerNUMA{0: []string{"dev7", "dev8"}}, false)
+	testManager.mutex.Unlock()
+
+	// Container-B's Gate2 fires. The recovery must be scoped to container-B.
+	_, err = testManager.GetDeviceRunContainerOptions(tCtx, pod, &pod.Spec.Containers[1])
+	as.NoError(err, "container-b should recover via re-allocation")
+
+	// The invariant: container-a's allocation must survive container-b's recovery.
+	// If the drift-recovery wiped the whole pod, container-a's device is no longer
+	// tracked in allocatedDevices and could be handed to a second pod.
+	afterA := testManager.podDevices.containerDevices(podUID, "container-a", resA)
+	as.NotNil(afterA, "container-a's allocation must survive container-b's drift recovery")
+	as.True(afterA.Equal(allocA), "container-a's allocation must be unchanged; got %v, was %v", sets.List(afterA), sets.List(allocA))
+}
+
+// TestGetDeviceRunContainerOptionsDriftWithPreStartRequired covers REGRESSION-2
+// from the #137919 node-reboot deep-dive: a single container requesting two resources,
+// both drifted, both PreStartRequired. After the drift-recovery clears the checkpoint
+// mid-loop, the next loop iteration sees nil devices; callPreStartContainerIfNeeded
+// errors on nil before Allocate is reached. The recovery must exit the resource loop
+// once any resource drifts, so Allocate handles the whole container atomically.
+func TestGetDeviceRunContainerOptionsDriftWithPreStartRequired(t *testing.T) {
+	tCtx := ktesting.Init(t)
+	as := require.New(t)
+
+	const resA = "domain1.com/resource1"
+	const resB = "domain2.com/resource2"
+	testResources := []TestResource{
+		{resourceName: resA, resourceQuantity: *resource.NewQuantity(2, resource.DecimalSI), devs: checkpoint.DevicesPerNUMA{0: []string{"dev1", "dev2"}}, topology: true},
+		{resourceName: resB, resourceQuantity: *resource.NewQuantity(1, resource.DecimalSI), devs: checkpoint.DevicesPerNUMA{0: []string{"dev3", "dev4"}}, topology: false},
+	}
+
+	podsStub := activePodsStub{activePods: []*v1.Pod{}}
+	testManager, err := getTestManager(t.TempDir(), podsStub.getActivePods, testResources)
+	as.NoError(err)
+
+	// Both resources require PreStart. After the first drift-detect clears the
+	// checkpoint, the second iteration's PreStart sees nil and errors — regardless
+	// of map iteration order, since both resources are symmetric here.
+	preStartOpts := &pluginapi.DevicePluginOptions{PreStartRequired: true}
+	testManager.endpoints[resA] = endpointInfo{e: testManager.endpoints[resA].e, opts: preStartOpts}
+	testManager.endpoints[resB] = endpointInfo{e: testManager.endpoints[resB].e, opts: preStartOpts}
+
+	// Single container requesting BOTH resources.
+	pod := makePod(v1.ResourceList{
+		v1.ResourceName(resA): *resource.NewQuantity(2, resource.DecimalSI),
+		v1.ResourceName(resB): *resource.NewQuantity(1, resource.DecimalSI),
+	})
+	podsStub.updateActivePods([]*v1.Pod{pod})
+
+	as.NoError(testManager.Allocate(pod, &pod.Spec.Containers[0]))
+
+	// Drift BOTH resources. Whichever the range hits first triggers the
+	// clear; the second then sees nil in callPreStartContainerIfNeeded.
+	testManager.mutex.Lock()
+	testManager.healthyDevices[resA] = sets.New("dev5", "dev6")
+	testManager.allDevices[resA] = makeDevice(checkpoint.DevicesPerNUMA{0: []string{"dev5", "dev6"}}, true)
+	testManager.healthyDevices[resB] = sets.New("dev7", "dev8")
+	testManager.allDevices[resB] = makeDevice(checkpoint.DevicesPerNUMA{0: []string{"dev7", "dev8"}}, false)
+	testManager.mutex.Unlock()
+
+	// Without the fix this errors with "no devices found allocated in local cache"
+	// from callPreStartContainerIfNeeded and never reaches Allocate — the pod
+	// would loop forever in ContainerCreating. With the fix, the loop exits to
+	// Allocate once any resource drifts, and both resources get re-allocated.
+	_, err = testManager.GetDeviceRunContainerOptions(tCtx, pod, &pod.Spec.Containers[0])
+	as.NoError(err, "drift recovery must reach Allocate even when multiple PreStartRequired resources drift")
+}
+
 func TestInitContainerDeviceAllocation(t *testing.T) {
 	// Requesting to create a pod that requests resourceName1 in init containers and normal containers
 	// should succeed with devices allocated to init containers reallocated to normal containers.
