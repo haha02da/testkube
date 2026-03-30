@@ -190,6 +190,9 @@ var _ = SIGDescribe("Device Manager", framework.WithSerial(), feature.DeviceMana
 			// that sends the pod straight to Phase=Failed before we ever reach the
 			// device-plugin defer. Use Always so kubelet attempts a restart and hits
 			// GetDeviceRunContainerOptions.
+			// TODO: add another test to cover the RestartPolicy=Never variant, the
+			// Phase=Failed outcome there is computePodPhase behavior, not a
+			// device-manager decision, but we should still assert it explicitly.
 			pod.Spec.RestartPolicy = v1.RestartPolicyAlways
 			testPod := e2epod.NewPodClient(f).CreateSync(ctx, pod)
 
@@ -410,6 +413,13 @@ func isNodeReadyWithoutSampleResources(ctx context.Context, f *framework.Framewo
 // reports. Phase is intentionally not checked — after node reboot it may transition
 // through Running→Pending depending on sync timing; the Waiting reason is the
 // load-bearing signal.
+//
+// TODO: the Message substring match is fragile. KEP-4680's
+// allocatedResourcesStatus[].resources[].health would be the right signal
+// (Unknown = "plugin unregistered and hasn't re-registered"), but
+// UpdateAllocatedResourcesStatus currently defaults to Healthy when allDevices
+// is empty instead of emitting Unknown. Once that's fixed, swap this matcher
+// to check health==Unknown.
 func BeDeferredWaitingForDevicePlugin() types.GomegaMatcher {
 	return gcustom.MakeMatcher(func(pod *v1.Pod) (bool, error) {
 		if pod.Status.Phase == v1.PodFailed || pod.Status.Phase == v1.PodSucceeded {

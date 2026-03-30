@@ -812,7 +812,7 @@ func setupSampleDevicePluginWithRegistrationControl(ctx context.Context, f *fram
 			return fmt.Errorf("expected v1 pod resources to be empty, but got non-empty resources: %+v", v1PodResources.PodResources)
 		}
 		return nil
-	}, f.Timeouts.SystemDaemonsetStartup, f.Timeouts.Poll).Should(gomega.Succeed())
+	}).WithTimeout(f.Timeouts.SystemDaemonsetStartup).WithPolling(f.Timeouts.Poll).Should(gomega.Succeed())
 
 	ginkgo.By("Setting up the directory for controlling registration")
 	triggerPathDir := filepath.Join(devicePluginDir, "sample")
@@ -884,7 +884,7 @@ func setupSampleDevicePluginWithRegistrationControl(ctx context.Context, f *fram
 	gomega.Eventually(ctx, func(ctx context.Context) bool {
 		node, ready := getLocalTestNode(ctx, f)
 		return ready && e2enode.CountSampleDeviceCapacity(node) > 0
-	}, 5*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected devices to be available on the local node"))
+	}).WithTimeout(5 * time.Minute).WithPolling(framework.Poll).Should(gomega.BeTrueBecause("expected devices to be available on the local node"))
 	framework.Logf("Successfully created device plugin pod")
 
 	ginkgo.By(fmt.Sprintf("Waiting for the resource exported by the sample device plugin to become available on the local node (instances: %d)", e2enode.SampleDevsAmount))
@@ -893,7 +893,7 @@ func setupSampleDevicePluginWithRegistrationControl(ctx context.Context, f *fram
 		return ready &&
 			e2enode.CountSampleDeviceCapacity(node) == e2enode.SampleDevsAmount &&
 			e2enode.CountSampleDeviceAllocatable(node) == e2enode.SampleDevsAmount
-	}, 2*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected resource exported by the sample device plugin to be available on local node"))
+	}).WithTimeout(2 * time.Minute).WithPolling(framework.Poll).Should(gomega.BeTrueBecause("expected resource exported by the sample device plugin to be available on local node"))
 
 	return devicePluginPod
 }
@@ -914,7 +914,7 @@ func teardownSampleDevicePluginWithRegistrationControl(ctx context.Context, f *f
 		}
 
 		ginkgo.By("Removing the finalizer from the pod in case it was used")
-		e2epod.NewPodClient(f).RemoveFinalizer(context.TODO(), p.Name, testFinalizer)
+		e2epod.NewPodClient(f).RemoveFinalizer(ctx, p.Name, testFinalizer)
 
 		framework.Logf("Deleting pod: %s", p.Name)
 		e2epod.NewPodClient(f).DeleteSync(ctx, p.Name, metav1.DeleteOptions{}, f.Timeouts.PodDelete)
@@ -928,7 +928,7 @@ func teardownSampleDevicePluginWithRegistrationControl(ctx context.Context, f *f
 	gomega.Eventually(ctx, func(ctx context.Context) bool {
 		node, ready := getLocalTestNode(ctx, f)
 		return ready && e2enode.CountSampleDeviceCapacity(node) <= 0
-	}, 5*time.Minute, framework.Poll).Should(gomega.BeTrueBecause("expected devices to be unavailable on local node"))
+	}).WithTimeout(5 * time.Minute).WithPolling(framework.Poll).Should(gomega.BeTrueBecause("expected devices to be unavailable on local node"))
 
 	ginkgo.By("devices now unavailable on the local node")
 }
@@ -1002,7 +1002,7 @@ func testDevicePluginNodeReboot(f *framework.Framework, pluginSockDir string) {
 				}
 				matchErr, _ := checkPodResourcesAssignment(v1PodResources, pod1.Namespace, pod1.Name, pod1.Spec.Containers[0].Name, e2enode.SampleDeviceResourceName, []string{devID1})
 				return matchErr
-			}, time.Minute, framework.Poll).Should(gomega.Succeed(), "pod passed admission on its checkpoint allocation, so it should appear in podresources with the original device")
+			}).WithTimeout(time.Minute).WithPolling(framework.Poll).Should(gomega.Succeed(), "pod passed admission on its checkpoint allocation, so it should appear in podresources with the original device")
 		})
 	})
 }

@@ -88,7 +88,9 @@ var _ = SIGDescribe("Device Plugin CRI Snapshot Failure", framework.WithSerial()
 			restartKubelet := mustStopKubelet(ctx, f)
 
 			// Remove only the device plugin sandbox so the plugin will not re-register quickly.
-			// The app container stays running in containerd — this is the production scenario.
+			// The app container stays running in containerd (this is the production scenario
+			// for #118559): kubelet restarts, containerd stays up, workload containers
+			// keep running, device plugin needs to re-register.
 			ginkgo.By("removing only the device plugin sandbox via CRI")
 			rs, _, err := getCRIClient(ctx)
 			framework.ExpectNoError(err)
