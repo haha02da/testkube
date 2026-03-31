@@ -851,6 +851,16 @@ func (m *kubeGenericRuntimeManager) doPodResizeAction(ctx context.Context, pod *
 		resizeResult.Fail(kubecontainer.ErrResizePodInPlace, fmt.Sprintf("unable to get pod cgroup cpu config for pod %q", format.Pod(pod)))
 		return resizeResult
 	}
+	// When the pod container manager does not manage pod-level cgroups
+	// (e.g. cgroupsPerQOS=false), GetPodCgroupConfig returns nil.
+	// Default to the desired values so resizeContainers sees no pod-level
+	// diff and skips pod cgroup writes, while container updates still proceed.
+	if currentPodMemoryConfig == nil {
+		currentPodMemoryConfig = &cm.ResourceConfig{Memory: podResources.Memory}
+	}
+	if currentPodCPUConfig == nil {
+		currentPodCPUConfig = &cm.ResourceConfig{CPUQuota: podResources.CPUQuota, CPUShares: podResources.CPUShares}
+	}
 
 	currentPodResources := podResources
 	currentPodResources = mergeResourceConfig(currentPodResources, currentPodMemoryConfig)
@@ -1014,7 +1024,14 @@ func (m *kubeGenericRuntimeManager) doPodResizeAction(ctx context.Context, pod *
 			// TODO(#128675): This does not support removing limits.
 			podResources.Memory = currentPodMemoryConfig.Memory
 		}
-		if errResize := resizeContainers(v1.ResourceMemory, int64(*currentPodMemoryConfig.Memory), *podResources.Memory, 0, 0); errResize != nil {
+		var currentMemoryLimit, desiredMemoryLimit int64
+		if currentPodMemoryConfig.Memory != nil {
+			currentMemoryLimit = *currentPodMemoryConfig.Memory
+		}
+		if podResources.Memory != nil {
+			desiredMemoryLimit = *podResources.Memory
+		}
+		if errResize := resizeContainers(v1.ResourceMemory, currentMemoryLimit, desiredMemoryLimit, 0, 0); errResize != nil {
 			resizeResult.Fail(kubecontainer.ErrResizePodInPlace, errResize.Error())
 			return resizeResult
 		}
@@ -1033,8 +1050,19 @@ func (m *kubeGenericRuntimeManager) doPodResizeAction(ctx context.Context, pod *
 		if podResources.CPUQuota == nil {
 			podResources.CPUQuota = currentPodCPUConfig.CPUQuota
 		}
-		if errResize := resizeContainers(v1.ResourceCPU, *currentPodCPUConfig.CPUQuota, *podResources.CPUQuota,
-			int64(*currentPodCPUConfig.CPUShares), int64(*podResources.CPUShares)); errResize != nil {
+		var currentCPUQuota, desiredCPUQuota int64
+		if currentPodCPUConfig.CPUQuota != nil {
+			currentCPUQuota = *currentPodCPUConfig.CPUQuota
+		}
+		if podResources.CPUQuota != nil {
+			desiredCPUQuota = *podResources.CPUQuota
+		}
+		var currentCPUShares int64
+		if currentPodCPUConfig.CPUShares != nil {
+			currentCPUShares = int64(*currentPodCPUConfig.CPUShares)
+		}
+		if errResize := resizeContainers(v1.ResourceCPU, currentCPUQuota, desiredCPUQuota,
+			currentCPUShares, int64(*podResources.CPUShares)); errResize != nil {
 			resizeResult.Fail(kubecontainer.ErrResizePodInPlace, errResize.Error())
 			return resizeResult
 		}
